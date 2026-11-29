@@ -2,6 +2,7 @@
   "name": "zkteco-k14-pro",
   "version": "1.0.0",
   "description": "بصمتي Pro — نظام إدارة الحضور والانصراف لجهاز ZKTeco K14",
+  "author": "Right Advisor - Ahmed Al-Bahnasawy",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -29,6 +30,12 @@
         "to": "backend"
       }
     ],
+    "extraFiles": [
+      {
+        "from": "../LICENSE.txt",
+        "to": "LICENSE.txt"
+      }
+    ],
     "win": {
       "target": [
         "nsis"
@@ -41,7 +48,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "بصمتي Pro"
+      "shortcutName": "بصمتي Pro",
+      "license": "../LICENSE.txt"
     }
   },
   "dependencies": {
