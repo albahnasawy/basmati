@@ -1,0 +1,23 @@
+# Python / Backend
+backend/.venv/
+backend/build/
+backend/dist/
+backend/*.db
+backend/*.db-*
+backend/*.spec
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Node / Electron / Frontend
+frontend/node_modules/
+frontend/dist/
+release/
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

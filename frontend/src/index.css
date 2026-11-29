@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-mono: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  th,
+  td,
+  code,
+  pre {
+    font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+
+  html,
+  body {
+    direction: rtl;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes bio-scan {
+    0% {
+      top: 10%;
+      opacity: 0.25;
+    }
+    50% {
+      top: 84%;
+      opacity: 1;
+    }
+    100% {
+      top: 10%;
+      opacity: 0.25;
+    }
+  }
+
+  @keyframes bio-ring {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.65;
+    }
+    100% {
+      transform: scale(1.65);
+      opacity: 0;
+    }
+  }
+
+  @keyframes intro-fade-up {
+    0% {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-bio-scan {
+    animation: bio-scan 1.7s ease-in-out infinite;
+  }
+
+  .animate-bio-ring {
+    animation: bio-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .animate-intro-up {
+    animation: intro-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Defensive RTL spacing for Recharts legends */
+  .recharts-legend-item {
+    margin: 0 8px !important;
+  }
+  .recharts-legend-item .recharts-surface {
+    margin-left: 6px !important;
+    margin-right: 0 !important;
+  }
+
+  /* Custom sleek scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.7);
+  }
+}
+
+/* Print / PDF A4 RTL Styling */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    direction: rtl !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-container {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 11px !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 6px 8px !important;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}
