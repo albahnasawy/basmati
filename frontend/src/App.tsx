@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api/client';
-import type { AppSettings, PageId } from './types';
+import type { AppSettings, PageId, UpdateCheckResult } from './types';
 import { ToastProvider, useToast } from './components/Toast';
+import { Modal } from './components/Modal';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { TitleBar } from './components/TitleBar';
@@ -41,6 +42,8 @@ const MainShell: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   const triggerRefresh = () => setRefreshSignal((n) => n + 1);
 
@@ -51,6 +54,18 @@ const MainShell: React.FC = () => {
       .catch(() => {
         // backend may still be starting
       });
+  };
+
+  const checkUpdatesSilently = () => {
+    api
+      .checkForUpdate()
+      .then((res) => {
+        setUpdateInfo(res);
+        if (res.has_update) {
+          showToast(res.message, 'info');
+        }
+      })
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -66,18 +81,19 @@ const MainShell: React.FC = () => {
     setShowIntro(false);
     loadSettings();
     triggerRefresh();
+    checkUpdatesSilently();
   };
 
   const handleQuickSync = async () => {
     setSyncing(true);
     try {
-      const res = await api.pullAttendance();
+      const res = await api.pullAllAttendance();
       setDeviceConnected(true);
       showToast(res.message, 'success');
       triggerRefresh();
     } catch (err: unknown) {
       setDeviceConnected(false);
-      showToast(err instanceof Error ? err.message : 'تعذر السحب السريع من الجهاز', 'error');
+      showToast(err instanceof Error ? err.message : 'تعذر السحب السريع من الأجهزة', 'error');
     } finally {
       setSyncing(false);
     }
@@ -103,6 +119,8 @@ const MainShell: React.FC = () => {
             deviceConnected={deviceConnected}
             onQuickSync={handleQuickSync}
             syncing={syncing}
+            updateInfo={updateInfo}
+            onOpenUpdateModal={() => setUpdateModalOpen(true)}
           />
 
           <main className="flex-1 p-6 overflow-y-auto">
@@ -148,11 +166,60 @@ const MainShell: React.FC = () => {
               settings={settings}
               onSettingsUpdated={setSettings}
               onDataChanged={triggerRefresh}
+              updateInfo={updateInfo}
+              onUpdateChecked={setUpdateInfo}
             />
           )}
           </main>
         </div>
       </div>
+
+      {/* Remote Update Modal */}
+      <Modal
+        open={updateModalOpen && Boolean(updateInfo)}
+        onClose={() => setUpdateModalOpen(false)}
+        title={updateInfo?.has_update ? `يتوفر تحديث جديد (v${updateInfo.latest_version})` : 'حالة التحديثات'}
+      >
+        {updateInfo && (
+          <div className="space-y-4 text-sm">
+            <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-1 text-xs">
+              <p>
+                الإصدار الحالي: <strong className="tabular-nums">v{updateInfo.current_version}</strong> | أحدث إصدار:{' '}
+                <strong className="tabular-nums text-teal-700 dark:text-teal-300">v{updateInfo.latest_version}</strong>
+              </p>
+              {updateInfo.release_name && <p className="font-bold text-slate-900 dark:text-white">{updateInfo.release_name}</p>}
+            </div>
+            {updateInfo.release_notes && (
+              <pre className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto">
+                {updateInfo.release_notes}
+              </pre>
+            )}
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setUpdateModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const u = updateInfo.download_url;
+                  if (window.electronAPI?.openExternal) {
+                    window.electronAPI.openExternal(u);
+                  } else {
+                    window.open(u, '_blank', 'noopener,noreferrer');
+                  }
+                }}
+                className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
+              >
+                تحميل التحديث الآن
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

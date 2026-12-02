@@ -332,7 +332,9 @@ export const Attendance: React.FC<{ refreshSignal: number; onDataChanged: () => 
                     <td className="py-2.5 px-4 tabular-nums text-xs" dir="ltr">
                       {l.timestamp}
                     </td>
-                    <td className="py-2.5 px-4 text-xs">{l.source}</td>
+                    <td className="py-2.5 px-4 text-xs">
+                      {l.device_name ? `${l.device_name}` : l.source}
+                    </td>
                     <td className="py-2.5 px-4 text-xs text-slate-500">{l.note || '—'}</td>
                     <td className="py-2.5 px-4 text-center">
                       <button

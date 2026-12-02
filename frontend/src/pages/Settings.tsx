@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
-import { Save, Download, Upload, Trash2, Phone, Globe, Award, AlertTriangle } from 'lucide-react';
+import { Save, Download, Upload, Trash2, Phone, Globe, Award, AlertTriangle, RefreshCw, DownloadCloud } from 'lucide-react';
 import { api } from '../api/client';
-import type { AppSettings } from '../types';
+import type { AppSettings, UpdateCheckResult } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -9,6 +9,8 @@ interface SettingsProps {
   settings: AppSettings;
   onSettingsUpdated: (s: AppSettings) => void;
   onDataChanged: () => void;
+  updateInfo?: UpdateCheckResult | null;
+  onUpdateChecked?: (res: UpdateCheckResult) => void;
 }
 
 const WEEKDAYS = [
@@ -25,6 +27,8 @@ export const Settings: React.FC<SettingsProps> = ({
   settings,
   onSettingsUpdated,
   onDataChanged,
+  updateInfo,
+  onUpdateChecked,
 }) => {
   const { showToast } = useToast();
   const [form, setForm] = useState<AppSettings>(settings);
@@ -33,7 +37,27 @@ export const Settings: React.FC<SettingsProps> = ({
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [clearConfirmText, setClearConfirmText] = useState('');
   const [clearing, setClearing] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [localUpdate, setLocalUpdate] = useState<UpdateCheckResult | null>(updateInfo || null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (updateInfo) setLocalUpdate(updateInfo);
+  }, [updateInfo]);
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    try {
+      const res = await api.checkForUpdate();
+      setLocalUpdate(res);
+      onUpdateChecked?.(res);
+      showToast(res.message, res.has_update ? 'info' : 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'تعذر التحقق من التحديثات', 'error');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     setForm(settings);
@@ -288,17 +312,52 @@ export const Settings: React.FC<SettingsProps> = ({
         </div>
       </div>
 
-      {/* About & Copyright */}
+      {/* About, Updates & Copyright */}
       <div className="rounded-2xl bg-gradient-to-l from-slate-900 to-slate-800 text-white p-6 shadow-md border border-slate-700 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
-            <Award className="w-6 h-6 text-teal-400" />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6 text-teal-400" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold">عن البرنامج والتحديثات وحقوق التصميم</h3>
+              <p className="text-xs text-slate-300">
+                بصمتي Pro — نظام إدارة الحضور والانصراف لأجهزة ZKTeco (الإصدار v1.1.0)
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-extrabold">عن البرنامج وحقوق التصميم</h3>
-            <p className="text-xs text-slate-300">بصمتي Pro — نظام إدارة الحضور والانصراف لأجهزة ZKTeco</p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCheckUpdate}
+              disabled={checkingUpdate}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              <span>{checkingUpdate ? 'جاري الفحص...' : 'التحقق من التحديثات'}</span>
+            </button>
+            {localUpdate?.has_update && (
+              <button
+                type="button"
+                onClick={() => openWebsite(localUpdate.download_url)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer"
+              >
+                <DownloadCloud className="w-4 h-4" />
+                <span>تحميل v{localUpdate.latest_version}</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {localUpdate && (
+          <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span className={localUpdate.has_update ? 'text-amber-300 font-bold' : 'text-teal-300'}>
+              {localUpdate.message}
+            </span>
+            <span className="text-slate-400 tabular-nums">آخر فحص: {localUpdate.checked_at}</span>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2">
           <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">

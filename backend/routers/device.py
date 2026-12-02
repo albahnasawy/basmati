@@ -9,12 +9,13 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 import zk_service
-from database import db_session, get_all_settings, now_iso
+from database import db_session, get_device_conn_params, now_iso
 
 router = APIRouter(prefix="/api/device", tags=["device"])
 
 
 class DeviceConnRequest(BaseModel):
+    device_id: Optional[int] = None
     ip: Optional[str] = None
     port: Optional[int] = None
     password: Optional[int] = None
@@ -23,9 +24,136 @@ class DeviceConnRequest(BaseModel):
     overwrite_names: bool = False
 
 
+class DeviceSaveRequest(BaseModel):
+    id: Optional[int] = None
+    name: str
+    branch: str = "الفرع الرئيسي"
+    model: str = "ZKTeco"
+    ip: str
+    port: int = 4370
+    password: int = 0
+    protocol: str = "tcp"
+    ommit_ping: bool = True
+    is_active: bool = True
+    is_default: bool = False
+
+
 class DiscoverRequest(BaseModel):
     subnet: Optional[str] = None
     port: int = 4370
+
+
+@router.get("/list")
+def list_devices():
+    with db_session() as conn:
+        rows = conn.execute(
+            "SELECT * FROM devices ORDER BY is_default DESC, id ASC"
+        ).fetchall()
+    return {"devices": [dict(r) for r in rows]}
+
+
+@router.post("/save")
+def save_device(payload: DeviceSaveRequest):
+    if not payload.name.strip() or not payload.ip.strip():
+        raise HTTPException(status_code=400, detail="اسم الجهاز وعنوان الـ IP مطلوبان")
+
+    with db_session() as conn:
+        if payload.is_default:
+            conn.execute("UPDATE devices SET is_default = 0")
+
+        if payload.id is not None:
+            existing = conn.execute("SELECT id FROM devices WHERE id = ?", (payload.id,)).fetchone()
+            if not existing:
+                raise HTTPException(status_code=404, detail="الجهاز غير موجود")
+            conn.execute(
+                """
+                UPDATE devices
+                SET name = ?, branch = ?, model = ?, ip = ?, port = ?, password = ?,
+                    protocol = ?, ommit_ping = ?, is_active = ?, is_default = ?
+                WHERE id = ?
+                """,
+                (
+                    payload.name.strip(),
+                    payload.branch.strip() or "الفرع الرئيسي",
+                    payload.model.strip() or "ZKTeco",
+                    payload.ip.strip(),
+                    int(payload.port),
+                    int(payload.password),
+                    payload.protocol.lower(),
+                    1 if payload.ommit_ping else 0,
+                    1 if payload.is_active else 0,
+                    1 if payload.is_default else 0,
+                    payload.id,
+                ),
+            )
+            dev_id = payload.id
+        else:
+            cnt = conn.execute("SELECT COUNT(*) AS cnt FROM devices").fetchone()["cnt"]
+            make_default = 1 if (payload.is_default or cnt == 0) else 0
+            cur = conn.execute(
+                """
+                INSERT INTO devices (
+                    name, branch, model, ip, port, password, protocol,
+                    ommit_ping, is_active, is_default, last_sync, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
+                """,
+                (
+                    payload.name.strip(),
+                    payload.branch.strip() or "الفرع الرئيسي",
+                    payload.model.strip() or "ZKTeco",
+                    payload.ip.strip(),
+                    int(payload.port),
+                    int(payload.password),
+                    payload.protocol.lower(),
+                    1 if payload.ommit_ping else 0,
+                    1 if payload.is_active else 0,
+                    make_default,
+                    now_iso(),
+                ),
+            )
+            dev_id = cur.lastrowid
+
+        # Ensure at least one default exists and mirror default device to settings
+        def_row = conn.execute(
+            "SELECT * FROM devices ORDER BY is_default DESC, id ASC LIMIT 1"
+        ).fetchone()
+        if def_row:
+            if def_row["is_default"] == 0:
+                conn.execute("UPDATE devices SET is_default = 1 WHERE id = ?", (def_row["id"],))
+            for k, v in (
+                ("device_ip", def_row["ip"]),
+                ("device_port", str(def_row["port"])),
+                ("device_password", str(def_row["password"])),
+                ("device_protocol", def_row["protocol"]),
+                ("ommit_ping", "true" if def_row["ommit_ping"] else "false"),
+            ):
+                conn.execute(
+                    """
+                    INSERT INTO settings (key, value) VALUES (?, ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                    """,
+                    (k, v),
+                )
+
+        saved = conn.execute("SELECT * FROM devices WHERE id = ?", (dev_id,)).fetchone()
+    return dict(saved)
+
+
+@router.delete("/{device_id}")
+def delete_device(device_id: int):
+    with db_session() as conn:
+        cnt = conn.execute("SELECT COUNT(*) AS cnt FROM devices").fetchone()["cnt"]
+        if cnt <= 1:
+            raise HTTPException(status_code=400, detail="لا يمكن حذف الجهاز الوحيد المسجل في النظام")
+        target = conn.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="الجهاز غير موجود")
+        conn.execute("DELETE FROM devices WHERE id = ?", (device_id,))
+        if target["is_default"] == 1:
+            nxt = conn.execute("SELECT id FROM devices ORDER BY id ASC LIMIT 1").fetchone()
+            if nxt:
+                conn.execute("UPDATE devices SET is_default = 1 WHERE id = ?", (nxt["id"],))
+    return {"ok": True, "message": "تم حذف الجهاز بنجاح"}
 
 
 @router.post("/discover")
@@ -38,16 +166,17 @@ def discover_lan_devices(req: Optional[DiscoverRequest] = None):
         raise HTTPException(status_code=500, detail=f"فشل فحص الشبكة: {exc}")
 
 
-def _resolve_params(req: Optional[DeviceConnRequest] = None) -> dict:
+def _resolve_params(req: Optional[DeviceConnRequest] = None) -> tuple[dict, Optional[int], str]:
     with db_session() as conn:
-        cfg = get_all_settings(conn)
-    return {
-        "ip": (req.ip if req and req.ip else cfg["device_ip"]).strip(),
-        "port": int(req.port if req and req.port is not None else cfg["device_port"]),
-        "password": int(req.password if req and req.password is not None else cfg["device_password"]),
-        "protocol": (req.protocol if req and req.protocol else cfg["device_protocol"]).lower(),
-        "ommit_ping": req.ommit_ping if req and req.ommit_ping is not None else cfg["ommit_ping"],
+        base = get_device_conn_params(conn, req.device_id if req else None)
+    conn_params = {
+        "ip": (req.ip if req and req.ip else base["ip"]).strip(),
+        "port": int(req.port if req and req.port is not None else base["port"]),
+        "password": int(req.password if req and req.password is not None else base["password"]),
+        "protocol": (req.protocol if req and req.protocol else base["protocol"]).lower(),
+        "ommit_ping": req.ommit_ping if req and req.ommit_ping is not None else base["ommit_ping"],
     }
+    return conn_params, base["device_id"], base["device_name"]
 
 
 def _get_default_shift_id(conn) -> Optional[int]:
@@ -84,7 +213,7 @@ def _ensure_employees_exist(conn, codes: set[str]) -> int:
 
 @router.post("/test")
 def test_device(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         return zk_service.test_connection(**p)
     except Exception as exc:
@@ -96,7 +225,7 @@ def test_device(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/sync-time")
 def sync_device_time(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         synced_to = zk_service.sync_time(**p)
         return {"ok": True, "synced_time": synced_to, "message": "تمت مزامنة وقت الجهاز بنجاح"}
@@ -106,7 +235,7 @@ def sync_device_time(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/restart")
 def restart_device(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         zk_service.restart_device(**p)
         return {"ok": True, "message": "تم إرسال أمر إعادة تشغيل الجهاز"}
@@ -116,7 +245,7 @@ def restart_device(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/poweroff")
 def poweroff_device(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         zk_service.poweroff_device(**p)
         return {"ok": True, "message": "تم إرسال أمر إيقاف تشغيل الجهاز"}
@@ -126,7 +255,7 @@ def poweroff_device(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/test-voice")
 def test_device_voice(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         zk_service.test_voice(**p)
         return {"ok": True, "message": "تم إرسال اختبار الصوت للجهاز"}
@@ -136,7 +265,7 @@ def test_device_voice(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/clear-attendance")
 def clear_device_attendance(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     try:
         zk_service.clear_attendance(**p)
         return {"ok": True, "message": "تم مسح سجلات الحضور من ذاكرة الجهاز بنجاح"}
@@ -146,7 +275,7 @@ def clear_device_attendance(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/pull-users")
 def pull_device_users(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, _, _ = _resolve_params(req)
     overwrite_names = bool(req.overwrite_names) if req else False
     try:
         users = zk_service.pull_users(**p)
@@ -224,7 +353,7 @@ def pull_device_users(req: Optional[DeviceConnRequest] = None):
 
 @router.post("/pull-attendance")
 def pull_device_attendance(req: Optional[DeviceConnRequest] = None):
-    p = _resolve_params(req)
+    p, device_id, device_name = _resolve_params(req)
     try:
         logs = zk_service.pull_attendance(**p)
     except Exception as exc:
@@ -238,8 +367,8 @@ def pull_device_attendance(req: Optional[DeviceConnRequest] = None):
             cur = conn.execute(
                 """
                 INSERT OR IGNORE INTO attendance_logs (
-                    employee_code, timestamp, punch_type, verify_mode, source, device_ip
-                ) VALUES (?, ?, ?, ?, 'device', ?)
+                    employee_code, timestamp, punch_type, verify_mode, source, device_ip, device_name
+                ) VALUES (?, ?, ?, ?, 'device', ?, ?)
                 """,
                 (
                     log["employee_code"],
@@ -247,10 +376,13 @@ def pull_device_attendance(req: Optional[DeviceConnRequest] = None):
                     log["punch_type"],
                     log["verify_mode"],
                     p["ip"],
+                    device_name,
                 ),
             )
             if cur.rowcount > 0:
                 inserted += 1
+        if device_id is not None:
+            conn.execute("UPDATE devices SET last_sync = ? WHERE id = ?", (now_iso(), device_id))
 
     skipped = len(logs) - inserted
     return {
@@ -259,12 +391,113 @@ def pull_device_attendance(req: Optional[DeviceConnRequest] = None):
         "inserted": inserted,
         "skipped_duplicates": skipped,
         "auto_created_employees": auto_created,
-        "message": f"تم سحب {len(logs)} بصمة (جديد: {inserted}، مكرر: {skipped})",
+        "message": f"تم سحب {len(logs)} بصمة من {device_name} (جديد: {inserted}، مكرر: {skipped})",
+    }
+
+
+@router.post("/pull-all-attendance")
+def pull_all_devices_attendance():
+    with db_session() as conn:
+        active_devices = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM devices WHERE is_active = 1 ORDER BY is_default DESC, id ASC"
+            ).fetchall()
+        ]
+    if not active_devices:
+        raise HTTPException(status_code=400, detail="لا توجد أجهزة نشطة مسجلة للسحب")
+
+    results = []
+    total_pulled = 0
+    total_inserted = 0
+    succeeded = 0
+    failed = 0
+
+    for dev in active_devices:
+        dev_label = f"{dev['name']} ({dev['branch']})" if dev.get("branch") else dev["name"]
+        try:
+            logs = zk_service.pull_attendance(
+                ip=dev["ip"],
+                port=int(dev["port"]),
+                password=int(dev["password"]),
+                protocol=(dev["protocol"] or "tcp").lower(),
+                ommit_ping=bool(dev["ommit_ping"]),
+            )
+            inserted = 0
+            with db_session() as conn:
+                codes = {log["employee_code"] for log in logs}
+                _ensure_employees_exist(conn, codes)
+                for log in logs:
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO attendance_logs (
+                            employee_code, timestamp, punch_type, verify_mode, source, device_ip, device_name
+                        ) VALUES (?, ?, ?, ?, 'device', ?, ?)
+                        """,
+                        (
+                            log["employee_code"],
+                            log["timestamp"],
+                            log["punch_type"],
+                            log["verify_mode"],
+                            dev["ip"],
+                            dev_label,
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        inserted += 1
+                conn.execute("UPDATE devices SET last_sync = ? WHERE id = ?", (now_iso(), dev["id"]))
+
+            succeeded += 1
+            total_pulled += len(logs)
+            total_inserted += inserted
+            results.append(
+                {
+                    "device_id": dev["id"],
+                    "name": dev_label,
+                    "ip": dev["ip"],
+                    "ok": True,
+                    "pulled": len(logs),
+                    "inserted": inserted,
+                    "error": None,
+                }
+            )
+        except Exception as exc:
+            failed += 1
+            results.append(
+                {
+                    "device_id": dev["id"],
+                    "name": dev_label,
+                    "ip": dev["ip"],
+                    "ok": False,
+                    "pulled": 0,
+                    "inserted": 0,
+                    "error": str(exc),
+                }
+            )
+
+    if succeeded == 0:
+        first_err = results[0]["error"] if results else "تعذر الاتصال"
+        raise HTTPException(
+            status_code=502,
+            detail=f"تعذر الاتصال بأي جهاز بصمة نشط ({first_err})",
+        )
+
+    msg = f"تم السحب من {succeeded}/{len(active_devices)} جهاز (إجمالي البصمات: {total_pulled}، جديد: {total_inserted})"
+    return {
+        "ok": True,
+        "total_devices": len(active_devices),
+        "succeeded": succeeded,
+        "failed": failed,
+        "total_pulled": total_pulled,
+        "inserted": total_inserted,
+        "results": results,
+        "message": msg,
     }
 
 
 @router.get("/live")
 async def live_attendance_stream(
+    device_id: Optional[int] = Query(None),
     ip: Optional[str] = Query(None),
     port: Optional[int] = Query(None),
     password: Optional[int] = Query(None),
@@ -272,9 +505,9 @@ async def live_attendance_stream(
     ommit_ping: Optional[bool] = Query(None),
 ):
     req = DeviceConnRequest(
-        ip=ip, port=port, password=password, protocol=protocol, ommit_ping=ommit_ping
+        device_id=device_id, ip=ip, port=port, password=password, protocol=protocol, ommit_ping=ommit_ping
     )
-    p = _resolve_params(req)
+    p, _, device_name = _resolve_params(req)
     stop_event = threading.Event()
     event_q: queue.Queue = queue.Queue()
 
@@ -291,8 +524,8 @@ async def live_attendance_stream(
                         conn.execute(
                             """
                             INSERT OR IGNORE INTO attendance_logs (
-                                employee_code, timestamp, punch_type, verify_mode, source, device_ip
-                            ) VALUES (?, ?, ?, ?, 'live', ?)
+                                employee_code, timestamp, punch_type, verify_mode, source, device_ip, device_name
+                            ) VALUES (?, ?, ?, ?, 'live', ?, ?)
                             """,
                             (
                                 item["employee_code"],
@@ -300,6 +533,7 @@ async def live_attendance_stream(
                                 item["punch_type"],
                                 item["verify_mode"],
                                 p["ip"],
+                                device_name,
                             ),
                         )
                         emp_row = conn.execute(

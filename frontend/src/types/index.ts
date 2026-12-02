@@ -41,6 +41,41 @@ export interface DiscoverResponse {
   devices: DiscoveredDevice[];
 }
 
+export interface DeviceRecord {
+  id: number;
+  name: string;
+  branch: string;
+  model: string;
+  ip: string;
+  port: number;
+  password: number;
+  protocol: 'tcp' | 'udp';
+  ommit_ping: number | boolean;
+  is_active: number | boolean;
+  is_default: number | boolean;
+  last_sync: string;
+  created_at: string;
+}
+
+export interface PullAllResponse {
+  ok: boolean;
+  total_devices: number;
+  succeeded: number;
+  failed: number;
+  total_pulled: number;
+  inserted: number;
+  results: {
+    device_id: number;
+    name: string;
+    ip: string;
+    ok: boolean;
+    pulled: number;
+    inserted: number;
+    error: string | null;
+  }[];
+  message: string;
+}
+
 export interface DeviceInfo {
   connected: boolean;
   ip: string;
@@ -139,6 +174,7 @@ export interface RawLog {
   verify_mode: number;
   source: string;
   device_ip: string;
+  device_name?: string;
   note: string;
 }
 
@@ -248,6 +284,18 @@ export interface DashboardData {
     incomplete: number;
   }[];
   recent_punches: RawLog[];
+}
+
+export interface UpdateCheckResult {
+  current_version: string;
+  latest_version: string;
+  has_update: boolean;
+  status: 'update_available' | 'up_to_date' | 'unavailable' | 'offline';
+  release_name: string;
+  release_notes: string;
+  download_url: string;
+  checked_at: string;
+  message: string;
 }
 
 declare global {

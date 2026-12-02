@@ -25,7 +25,7 @@ export const TitleBar: React.FC<{ companyName?: string }> = ({ companyName }) =>
       <div className="flex items-center gap-2.5 px-3.5 min-w-0">
         <img src="./icon.png" alt="بصمتي Pro" className="w-5 h-5 rounded-md shrink-0" />
         <span className="text-xs font-bold text-white tracking-wide truncate">
-          بصمتي Pro — نظام إدارة الحضور والانصراف ZKTeco K14
+          بصمتي Pro — نظام إدارة الحضور والانصراف ZKTeco
         </span>
         {companyName && (
           <span className="hidden sm:inline-block text-[11px] text-teal-400/90 border-r border-slate-700 pr-2.5 truncate">

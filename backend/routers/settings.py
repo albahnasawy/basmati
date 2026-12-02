@@ -1,6 +1,8 @@
 import json
 import os
 import random
+import urllib.error
+import urllib.request
 from datetime import date, datetime, timedelta
 from typing import List
 
@@ -9,6 +11,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from database import DB_PATH, DEFAULT_SETTINGS, db_session, get_all_settings, init_db, now_iso
+
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "albahnasawy/basmati-pro-zkteco-k14"
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -94,6 +99,84 @@ async def restore_db_backup(file: UploadFile = File(...)):
     os.replace(tmp_path, DB_PATH)
     init_db()
     return {"ok": True, "message": "تم استعادة قاعدة البيانات بنجاح"}
+
+
+def _parse_ver(v: str) -> tuple[int, ...]:
+    cleaned = (v or "").strip().lstrip("vV")
+    parts = []
+    for seg in cleaned.split("."):
+        digits = "".join(ch for ch in seg if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts or [0])
+
+
+@router.get("/check-update")
+def check_for_update():
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "Basmati-Pro-Updater",
+        },
+    )
+    checked_at = now_iso()
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        tag = str(data.get("tag_name") or "").strip()
+        latest_ver = tag.lstrip("vV") or APP_VERSION
+        has_update = _parse_ver(latest_ver) > _parse_ver(APP_VERSION)
+        download_url = str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases")
+        for asset in data.get("assets") or []:
+            name = str(asset.get("name") or "").lower()
+            if name.endswith(".exe"):
+                download_url = str(asset.get("browser_download_url") or download_url)
+                break
+        return {
+            "current_version": APP_VERSION,
+            "latest_version": latest_ver,
+            "has_update": has_update,
+            "status": "update_available" if has_update else "up_to_date",
+            "release_name": data.get("name") or f"الإصدار {tag}",
+            "release_notes": data.get("body") or "",
+            "download_url": download_url,
+            "checked_at": checked_at,
+            "message": (
+                f"يتوفر تحديث جديد (v{latest_ver})!"
+                if has_update
+                else f"أنت تستخدم أحدث إصدار (v{APP_VERSION})"
+            ),
+        }
+    except urllib.error.HTTPError as exc:
+        msg = (
+            "المستودع خاص أو لا توجد إصدارات منشورة علناً بعد"
+            if exc.code in (401, 403, 404)
+            else f"تعذر الاتصال بخادم التحديثات ({exc.code})"
+        )
+        return {
+            "current_version": APP_VERSION,
+            "latest_version": APP_VERSION,
+            "has_update": False,
+            "status": "unavailable",
+            "release_name": "",
+            "release_notes": "",
+            "download_url": f"https://github.com/{GITHUB_REPO}/releases",
+            "checked_at": checked_at,
+            "message": msg,
+        }
+    except Exception:
+        return {
+            "current_version": APP_VERSION,
+            "latest_version": APP_VERSION,
+            "has_update": False,
+            "status": "offline",
+            "release_name": "",
+            "release_notes": "",
+            "download_url": f"https://github.com/{GITHUB_REPO}/releases",
+            "checked_at": checked_at,
+            "message": "تعذر الاتصال بالإنترنت للتحقق من التحديثات",
+        }
 
 
 @router.post("/demo-data")

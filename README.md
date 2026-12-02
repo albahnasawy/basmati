@@ -1,6 +1,10 @@
-# بصمتي Pro — نظام إدارة الحضور والانصراف لجهاز ZKTeco K14
+<p align="center">
+  <img src="assets/logo.png" width="110" alt="شعار بصمتي Pro" />
+</p>
 
-تطبيق سطح مكتب عربي حديث ومتكامل (RTL) بواجهة **Windows 11**، مبني بـ **Electron + React + TypeScript + Tailwind CSS** مع خادم خلفي مدمج بـ **Python FastAPI + pyzk + SQLite**.
+# بصمتي Pro — نظام إدارة الحضور والانصراف لأجهزة البصمة ZKTeco
+
+تطبيق سطح مكتب عربي حديث ومتكامل (RTL) بواجهة **Windows 11**، يدعم **تعدد الأجهزة والفروع** والتحديث عن بُعد، ومبني بـ **Electron + React + TypeScript + Tailwind CSS** مع خادم خلفي مدمج بـ **Python FastAPI + pyzk + SQLite**.
 
 ---
 

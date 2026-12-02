@@ -4,14 +4,17 @@ import type {
   DailyAttendanceRecord,
   DashboardData,
   DeviceInfo,
+  DeviceRecord,
   DiscoverResponse,
   Employee,
   Holiday,
   LeaveRequest,
   MonthlyEmployeeSummary,
   PayrollResponse,
+  PullAllResponse,
   RawLog,
   Shift,
+  UpdateCheckResult,
 } from '../types';
 
 export const API_BASE = 'http://127.0.0.1:8765/api';
@@ -49,6 +52,7 @@ export const api = {
   clearAllData: () => request<{ ok: boolean; message: string }>('/settings/clear-data', { method: 'POST' }),
   getBackupUrl: () => `${API_BASE}/settings/backup`,
   getDbInfo: () => request<{ db_path: string; size_bytes: number }>('/settings/db-info'),
+  checkForUpdate: () => request<UpdateCheckResult>('/settings/check-update'),
   restoreDbBackup: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
@@ -59,6 +63,13 @@ export const api = {
   },
 
   // Device
+  getDevices: () => request<{ devices: DeviceRecord[] }>('/device/list'),
+  saveDevice: (payload: Partial<DeviceRecord> & { name: string; ip: string }) =>
+    request<DeviceRecord>('/device/save', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteDevice: (id: number) =>
+    request<{ ok: boolean; message: string }>(`/device/${id}`, { method: 'DELETE' }),
+  pullAllAttendance: () =>
+    request<PullAllResponse>('/device/pull-all-attendance', { method: 'POST' }),
   discoverDevices: (payload?: { subnet?: string; port?: number }) =>
     request<DiscoverResponse>('/device/discover', {
       method: 'POST',
@@ -141,10 +152,13 @@ export const api = {
       `/employees/${id}?delete_from_device=${deleteFromDevice}`,
       { method: 'DELETE' }
     ),
-  pushEmployeeToDevice: (id: number) =>
-    request<{ ok: boolean; device_uid: number; message: string }>(`/employees/${id}/push-to-device`, {
-      method: 'POST',
-    }),
+  pushEmployeeToDevice: (id: number, deviceId?: number) => {
+    const qs = deviceId ? `?device_id=${deviceId}` : '';
+    return request<{ ok: boolean; device_uid: number; message: string }>(
+      `/employees/${id}/push-to-device${qs}`,
+      { method: 'POST' }
+    );
+  },
   getEmployeesTemplateUrl: () => `${API_BASE}/employees/excel-template`,
   importEmployeesExcel: async (file: File) => {
     const fd = new FormData();
@@ -154,10 +168,10 @@ export const api = {
     if (!res.ok) throw new Error(data?.detail || 'فشل استيراد ملف Excel للموظفين');
     return data as { ok: boolean; parsed: number; inserted: number; updated: number; message: string };
   },
-  pushAllEmployeesToDevice: (removeOthers = false) =>
+  pushAllEmployeesToDevice: (removeOthers = false, deviceId?: number) =>
     request<{ ok: boolean; pushed: number; removed: number; message: string }>(
       '/employees/push-all-to-device',
-      { method: 'POST', body: JSON.stringify({ remove_others: removeOthers }) }
+      { method: 'POST', body: JSON.stringify({ remove_others: removeOthers, device_id: deviceId ?? null }) }
     ),
 
   // Shifts & Holidays

@@ -83,9 +83,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {!loading && data && data.total_employees === 0 && (
         <div className="rounded-2xl bg-gradient-to-l from-teal-600 to-emerald-700 text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-extrabold">مرحباً بك في نظام بصمتي Pro لجهاز ZKTeco K14</h3>
+            <h3 className="text-lg font-extrabold">مرحباً بك في نظام بصمتي Pro لأجهزة البصمة ZKTeco</h3>
             <p className="text-sm text-teal-100">
-              لا توجد بيانات موظفين حالياً. ابدأ بالاتصال بجهاز البصمة لسحب الموظفين والسجلات، أو أضف موظفيك عبر ملف Excel.
+              لا توجد بيانات موظفين حالياً. ابدأ بالاتصال بأجهزة البصمة لسحب الموظفين والسجلات، أو أضف موظفيك عبر ملف Excel.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -94,7 +94,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-teal-800 font-bold text-sm hover:bg-teal-50 transition-colors cursor-pointer"
             >
               <Cpu className="w-4 h-4" />
-              <span>الاتصال بجهاز K14</span>
+              <span>إدارة أجهزة البصمة</span>
             </button>
             <button
               onClick={() => onNavigate('employees')}
@@ -284,7 +284,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </td>
                   <td className="py-2.5 px-3">
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-                      {log.source === 'usb' ? 'ملف USB' : log.source === 'manual' ? 'يدوي' : log.source === 'live' ? 'مباشر' : 'جهاز K14'}
+                      {log.source === 'usb'
+                        ? 'ملف USB'
+                        : log.source === 'manual'
+                          ? 'يدوي'
+                          : log.source === 'live'
+                            ? `مباشر${log.device_name ? ` — ${log.device_name}` : ''}`
+                            : log.device_name || 'جهاز بصمة'}
                     </span>
                   </td>
                 </tr>

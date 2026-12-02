@@ -8,7 +8,7 @@ interface SplashIntroProps {
 
 const STATUS_MESSAGES = [
   'جاري تهيئة قاعدة البيانات المحلية...',
-  'جاري تشغيل محرك الاتصال بجهاز K14...',
+  'جاري تشغيل محرك الاتصال بأجهزة البصمة...',
   'جاري تجهيز لوحة التحكم والتقارير...',
   'مرحباً بك في بصمتي Pro',
 ];
@@ -138,7 +138,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete }) => {
           className="mt-2 text-sm sm:text-base text-teal-300 font-semibold animate-intro-up"
           style={{ animationDelay: '0.25s' }}
         >
-          نظام إدارة الحضور والانصراف الذكي — ZKTeco K14
+          نظام إدارة الحضور والانصراف الذكي — ZKTeco
         </p>
 
         {/* Progress Bar & Status */}

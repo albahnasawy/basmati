@@ -130,8 +130,29 @@ def init_db() -> None:
                 note TEXT DEFAULT '',
                 UNIQUE(employee_id, year, month)
             );
+
+            CREATE TABLE IF NOT EXISTS devices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                branch TEXT DEFAULT 'الفرع الرئيسي',
+                model TEXT DEFAULT 'ZKTeco',
+                ip TEXT NOT NULL,
+                port INTEGER NOT NULL DEFAULT 4370,
+                password INTEGER NOT NULL DEFAULT 0,
+                protocol TEXT NOT NULL DEFAULT 'tcp',
+                ommit_ping INTEGER NOT NULL DEFAULT 1,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                is_default INTEGER NOT NULL DEFAULT 0,
+                last_sync TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            );
             """
         )
+
+        # Safe migration: ensure attendance_logs has device_name column
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(attendance_logs)").fetchall()}
+        if "device_name" not in cols:
+            conn.execute("ALTER TABLE attendance_logs ADD COLUMN device_name TEXT DEFAULT ''")
 
         # Seed default settings
         for key, value in DEFAULT_SETTINGS.items():
@@ -153,6 +174,30 @@ def init_db() -> None:
                 ("الوردية الصباحية", "09:00", "17:00", 15, 10, 30, 0, 0, 1),
             )
 
+        # Seed default device from settings if devices table is empty
+        dev_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM devices").fetchone()
+        if dev_cnt and dev_cnt["cnt"] == 0:
+            cfg = get_all_settings(conn)
+            conn.execute(
+                """
+                INSERT INTO devices (
+                    name, branch, model, ip, port, password, protocol,
+                    ommit_ping, is_active, is_default, last_sync, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, '', ?)
+                """,
+                (
+                    "الجهاز الرئيسي",
+                    "الفرع الرئيسي",
+                    "ZKTeco",
+                    cfg["device_ip"],
+                    cfg["device_port"],
+                    cfg["device_password"],
+                    cfg["device_protocol"],
+                    1 if cfg["ommit_ping"] else 0,
+                    now_iso(),
+                ),
+            )
+
 
 def get_all_settings(conn: sqlite3.Connection) -> Dict[str, Any]:
     rows = conn.execute("SELECT key, value FROM settings").fetchall()
@@ -171,6 +216,34 @@ def get_all_settings(conn: sqlite3.Connection) -> Dict[str, Any]:
         "overtime_multiplier": float(merged.get("overtime_multiplier", "1.5") or 1.5),
         "absence_deduction_days": float(merged.get("absence_deduction_days", "1.0") or 1.0),
         "work_days_per_month": int(merged.get("work_days_per_month", "30") or 30),
+    }
+
+
+def get_device_conn_params(conn: sqlite3.Connection, device_id: int | None = None) -> Dict[str, Any]:
+    row = None
+    if device_id is not None:
+        row = conn.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if row is None:
+        row = conn.execute("SELECT * FROM devices ORDER BY is_default DESC, id ASC LIMIT 1").fetchone()
+    if row is not None:
+        return {
+            "device_id": row["id"],
+            "device_name": f"{row['name']} ({row['branch']})" if row["branch"] else row["name"],
+            "ip": row["ip"],
+            "port": int(row["port"]),
+            "password": int(row["password"]),
+            "protocol": (row["protocol"] or "tcp").lower(),
+            "ommit_ping": bool(row["ommit_ping"]),
+        }
+    cfg = get_all_settings(conn)
+    return {
+        "device_id": None,
+        "device_name": "جهاز البصمة",
+        "ip": cfg["device_ip"],
+        "port": cfg["device_port"],
+        "password": cfg["device_password"],
+        "protocol": cfg["device_protocol"],
+        "ommit_ping": cfg["ommit_ping"],
     }
 
 

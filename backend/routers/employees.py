@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 import zk_service
-from database import db_session, get_all_settings, now_iso
+from database import db_session, get_device_conn_params, now_iso
 from excel_exporter import build_employees_template_bytes
 
 router = APIRouter(prefix="/api/employees", tags=["employees"])
@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/employees", tags=["employees"])
 
 class PushAllRequest(BaseModel):
     remove_others: bool = False
+    device_id: Optional[int] = None
 
 
 class EmployeePayload(BaseModel):
@@ -151,20 +152,20 @@ def update_employee(emp_id: int, payload: EmployeePayload):
 
 
 @router.delete("/{emp_id}")
-def delete_employee(emp_id: int, delete_from_device: bool = Query(False)):
+def delete_employee(emp_id: int, delete_from_device: bool = Query(False), device_id: Optional[int] = Query(None)):
     with db_session() as conn:
         emp = conn.execute("SELECT * FROM employees WHERE id = ?", (emp_id,)).fetchone()
         if not emp:
             raise HTTPException(status_code=404, detail="الموظف غير موجود")
-        cfg = get_all_settings(conn)
+        cfg = get_device_conn_params(conn, device_id)
 
     if delete_from_device:
         try:
             zk_service.delete_device_user(
-                ip=cfg["device_ip"],
-                port=cfg["device_port"],
-                password=cfg["device_password"],
-                protocol=cfg["device_protocol"],
+                ip=cfg["ip"],
+                port=cfg["port"],
+                password=cfg["password"],
+                protocol=cfg["protocol"],
                 ommit_ping=cfg["ommit_ping"],
                 uid=emp["device_uid"],
                 user_id=emp["employee_code"],
@@ -178,20 +179,20 @@ def delete_employee(emp_id: int, delete_from_device: bool = Query(False)):
 
 
 @router.post("/{emp_id}/push-to-device")
-def push_employee_to_device(emp_id: int):
+def push_employee_to_device(emp_id: int, device_id: Optional[int] = Query(None)):
     with db_session() as conn:
         emp = conn.execute("SELECT * FROM employees WHERE id = ?", (emp_id,)).fetchone()
         if not emp:
             raise HTTPException(status_code=404, detail="الموظف غير موجود")
-        cfg = get_all_settings(conn)
+        cfg = get_device_conn_params(conn, device_id)
 
     card_val = int(emp["card_number"]) if str(emp["card_number"]).isdigit() else 0
     try:
         assigned_uid = zk_service.push_user(
-            ip=cfg["device_ip"],
-            port=cfg["device_port"],
-            password=cfg["device_password"],
-            protocol=cfg["device_protocol"],
+            ip=cfg["ip"],
+            port=cfg["port"],
+            password=cfg["password"],
+            protocol=cfg["protocol"],
             ommit_ping=cfg["ommit_ping"],
             uid=emp["device_uid"],
             user_id=emp["employee_code"],
@@ -314,8 +315,9 @@ async def import_employees_excel(file: UploadFile = File(...)):
 @router.post("/push-all-to-device")
 def push_all_employees_to_device(payload: Optional[PushAllRequest] = None):
     remove_others = bool(payload.remove_others) if payload else False
+    device_id = payload.device_id if payload else None
     with db_session() as conn:
-        cfg = get_all_settings(conn)
+        cfg = get_device_conn_params(conn, device_id)
         employees = [
             dict(r)
             for r in conn.execute(
@@ -328,16 +330,16 @@ def push_all_employees_to_device(payload: Optional[PushAllRequest] = None):
 
     try:
         res = zk_service.push_users_bulk(
-            ip=cfg["device_ip"],
-            port=cfg["device_port"],
-            password=cfg["device_password"],
-            protocol=cfg["device_protocol"],
+            ip=cfg["ip"],
+            port=cfg["port"],
+            password=cfg["password"],
+            protocol=cfg["protocol"],
             ommit_ping=cfg["ommit_ping"],
             users_list=employees,
             remove_others=remove_others,
         )
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"فشل رفع الموظفين إلى جهاز K14: {exc}")
+        raise HTTPException(status_code=502, detail=f"فشل رفع الموظفين إلى جهاز البصمة: {exc}")
 
     with db_session() as conn:
         for code, uid in res["assigned_uids"].items():
@@ -346,7 +348,7 @@ def push_all_employees_to_device(payload: Optional[PushAllRequest] = None):
                 (uid, code),
             )
 
-    msg = f"تم رفع {res['pushed']} موظف إلى جهاز K14 بنجاح"
+    msg = f"تم رفع {res['pushed']} موظف إلى {cfg['device_name']} بنجاح"
     if res["removed"] > 0:
         msg += f" (وحذف {res['removed']} مستخدم غير مسجل بالبرنامج)"
     return {

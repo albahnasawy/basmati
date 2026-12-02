@@ -15,9 +15,19 @@ import {
   Upload,
   HardDrive,
   AlertTriangle,
+  Plus,
+  Edit3,
+  Cpu,
+  Layers,
 } from 'lucide-react';
 import { API_BASE, api } from '../api/client';
-import type { AppSettings, DeviceInfo, DiscoveredDevice } from '../types';
+import type {
+  AppSettings,
+  DeviceInfo,
+  DeviceRecord,
+  DiscoveredDevice,
+  PullAllResponse,
+} from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -37,6 +47,20 @@ interface LiveEventItem {
   punch_type: number;
 }
 
+const emptyDeviceForm = {
+  id: undefined as number | undefined,
+  name: '',
+  branch: 'الفرع الرئيسي',
+  model: 'ZKTeco',
+  ip: '192.168.1.201',
+  port: '4370',
+  password: '0',
+  protocol: 'tcp' as 'tcp' | 'udp',
+  ommit_ping: true,
+  is_active: true,
+  is_default: false,
+};
+
 export const DeviceManager: React.FC<DeviceManagerProps> = ({
   settings,
   onSettingsUpdated,
@@ -45,7 +69,14 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 }) => {
   const { showToast } = useToast();
 
-  // Connection form
+  // Multi-device list & selected device
+  const [devices, setDevices] = useState<DeviceRecord[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
+  const [deviceModalOpen, setDeviceModalOpen] = useState(false);
+  const [devForm, setDevForm] = useState(emptyDeviceForm);
+  const [pullAllRes, setPullAllRes] = useState<PullAllResponse | null>(null);
+
+  // Active connection form
   const [ip, setIp] = useState(settings.device_ip);
   const [port, setPort] = useState(String(settings.device_port));
   const [password, setPassword] = useState(String(settings.device_password));
@@ -73,15 +104,33 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
   const attlogInputRef = useRef<HTMLInputElement | null>(null);
   const usersInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    setIp(settings.device_ip);
-    setPort(String(settings.device_port));
-    setPassword(String(settings.device_password));
-    setProtocol(settings.device_protocol);
-    setOmmitPing(settings.ommit_ping);
-  }, [settings]);
+  const selectDevice = (dev: DeviceRecord) => {
+    setSelectedDeviceId(dev.id);
+    setIp(dev.ip);
+    setPort(String(dev.port));
+    setPassword(String(dev.password));
+    setProtocol(dev.protocol);
+    setOmmitPing(Boolean(dev.ommit_ping));
+    setDeviceInfo(null);
+  };
+
+  const loadDevices = async (keepSelection = true) => {
+    try {
+      const res = await api.getDevices();
+      setDevices(res.devices);
+      if (res.devices.length > 0) {
+        const current = keepSelection
+          ? res.devices.find((d) => d.id === selectedDeviceId) || res.devices[0]
+          : res.devices[0];
+        selectDevice(current);
+      }
+    } catch {
+      // ignore if backend still starting
+    }
+  };
 
   useEffect(() => {
+    loadDevices(false);
     return () => {
       if (sseRef.current) {
         sseRef.current.close();
@@ -90,6 +139,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
   }, []);
 
   const currentConn = (overrideIp?: string) => ({
+    device_id: selectedDeviceId ?? undefined,
     ip: (overrideIp ?? ip).trim(),
     port: Number(port) || 4370,
     password: Number(password) || 0,
@@ -97,16 +147,111 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     ommit_ping: ommitPing,
   });
 
-  const saveConnToSettings = async (targetIp?: string) => {
-    const updated = await api.updateSettings({
-      ...settings,
-      device_ip: (targetIp ?? ip).trim(),
-      device_port: Number(port) || 4370,
-      device_password: Number(password) || 0,
-      device_protocol: protocol,
-      ommit_ping: ommitPing,
+  const saveConnToSelectedDevice = async (targetIp?: string) => {
+    const activeDev = devices.find((d) => d.id === selectedDeviceId);
+    if (activeDev) {
+      await api.saveDevice({
+        id: activeDev.id,
+        name: activeDev.name,
+        branch: activeDev.branch,
+        model: activeDev.model,
+        ip: (targetIp ?? ip).trim(),
+        port: Number(port) || 4370,
+        password: Number(password) || 0,
+        protocol,
+        ommit_ping: ommitPing,
+        is_active: Boolean(activeDev.is_active),
+        is_default: Boolean(activeDev.is_default),
+      });
+      await loadDevices(true);
+    }
+    const updatedSettings = await api.getSettings();
+    onSettingsUpdated(updatedSettings);
+  };
+
+  const handleOpenAddDevice = (prefill?: { ip?: string; port?: number; name?: string }) => {
+    setDevForm({
+      ...emptyDeviceForm,
+      ip: prefill?.ip || '192.168.1.202',
+      port: String(prefill?.port || 4370),
+      name: prefill?.name || `جهاز فرع ${devices.length + 1}`,
+      branch: `فرع ${devices.length + 1}`,
     });
-    onSettingsUpdated(updated);
+    setDeviceModalOpen(true);
+  };
+
+  const handleOpenEditDevice = (dev: DeviceRecord) => {
+    setDevForm({
+      id: dev.id,
+      name: dev.name,
+      branch: dev.branch || 'الفرع الرئيسي',
+      model: dev.model || 'ZKTeco',
+      ip: dev.ip,
+      port: String(dev.port),
+      password: String(dev.password),
+      protocol: dev.protocol,
+      ommit_ping: Boolean(dev.ommit_ping),
+      is_active: Boolean(dev.is_active),
+      is_default: Boolean(dev.is_default),
+    });
+    setDeviceModalOpen(true);
+  };
+
+  const handleSaveDeviceModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const saved = await api.saveDevice({
+        id: devForm.id,
+        name: devForm.name.trim(),
+        branch: devForm.branch.trim() || 'الفرع الرئيسي',
+        model: devForm.model.trim() || 'ZKTeco',
+        ip: devForm.ip.trim(),
+        port: Number(devForm.port) || 4370,
+        password: Number(devForm.password) || 0,
+        protocol: devForm.protocol,
+        ommit_ping: devForm.ommit_ping,
+        is_active: devForm.is_active,
+        is_default: devForm.is_default,
+      });
+      setDeviceModalOpen(false);
+      showToast('تم حفظ بيانات الجهاز بنجاح', 'success');
+      await loadDevices(true);
+      selectDevice(saved);
+      const updatedSettings = await api.getSettings();
+      onSettingsUpdated(updatedSettings);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'فشل حفظ الجهاز', 'error');
+    }
+  };
+
+  const handleDeleteDevice = async (dev: DeviceRecord) => {
+    if (!confirm(`هل تريد حذف الجهاز "${dev.name}"؟`)) return;
+    try {
+      await api.deleteDevice(dev.id);
+      showToast('تم حذف الجهاز', 'success');
+      await loadDevices(false);
+      const updatedSettings = await api.getSettings();
+      onSettingsUpdated(updatedSettings);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'لا يمكن حذف الجهاز', 'error');
+    }
+  };
+
+  const handlePullAllDevices = async () => {
+    setBusyAction('pull_all');
+    setPullAllRes(null);
+    try {
+      const res = await api.pullAllAttendance();
+      setPullAllRes(res);
+      onDeviceStatusChange(true);
+      showToast(res.message, 'success');
+      onDataChanged();
+      await loadDevices(true);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'تعذر السحب من الأجهزة', 'error');
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const handleDiscover = async () => {
@@ -136,7 +281,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     setBusyAction('test');
     try {
       if (overrideIp) setIp(overrideIp);
-      await saveConnToSettings(conn.ip);
+      await saveConnToSelectedDevice(conn.ip);
       const info = await api.testDevice(conn);
       setDeviceInfo(info);
       onDeviceStatusChange(true);
@@ -156,11 +301,12 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
   ) => {
     setBusyAction(key);
     try {
-      await saveConnToSettings();
+      await saveConnToSelectedDevice();
       const res = await fn();
       showToast(res.message || 'تم تنفيذ العملية بنجاح', 'success');
       if (refreshAfter) {
         onDataChanged();
+        await loadDevices(true);
       }
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'حدث خطأ أثناء تنفيذ العملية', 'error');
@@ -185,6 +331,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       protocol,
       ommit_ping: String(ommitPing),
     });
+    if (selectedDeviceId) qs.set('device_id', String(selectedDeviceId));
     const es = new EventSource(`${API_BASE}/device/live?${qs.toString()}`);
     sseRef.current = es;
     setLiveActive(true);
@@ -266,8 +413,141 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     );
   };
 
+  const selectedDevice = devices.find((d) => d.id === selectedDeviceId);
+
   return (
     <div className="space-y-6">
+      {/* Multi-Device / Branches Registry */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Layers className="w-5 h-5 text-teal-600" />
+              <span>أجهزة البصمة والفروع المسجلة ({devices.length})</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              يدعم النظام الربط بأكثر من جهاز بصمة ZKTeco في فروع أو أقسام مختلفة وسحبها جميعاً بضغطة واحدة.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handlePullAllDevices}
+              disabled={busyAction !== null}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{busyAction === 'pull_all' ? 'جاري السحب من كل الأجهزة...' : 'سحب من جميع الأجهزة الآن'}</span>
+            </button>
+            <button
+              onClick={() => handleOpenAddDevice()}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة جهاز جديد</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {devices.map((dev) => {
+            const isSelected = dev.id === selectedDeviceId;
+            return (
+              <div
+                key={dev.id}
+                onClick={() => selectDevice(dev)}
+                className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2.5 ${
+                  isSelected
+                    ? 'border-teal-500 bg-teal-50/40 dark:bg-teal-950/20 ring-2 ring-teal-500/20'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-teal-300'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Cpu className="w-4 h-4 text-teal-600 shrink-0" />
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                        {dev.name}
+                      </h4>
+                      {Boolean(dev.is_default) && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                          افتراضي
+                        </span>
+                      )}
+                      {!dev.is_active && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
+                          موقوف
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {dev.branch} · {dev.model}
+                    </p>
+                  </div>
+                  <div
+                    className="flex items-center gap-1 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      onClick={() => handleOpenEditDevice(dev)}
+                      title="تعديل"
+                      className="p-1.5 rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-700 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    {devices.length > 1 && (
+                      <button
+                        onClick={() => handleDeleteDevice(dev)}
+                        title="حذف"
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                  <span className="tabular-nums font-bold text-slate-700 dark:text-slate-200" dir="ltr">
+                    {dev.ip}:{dev.port} ({dev.protocol.toUpperCase()})
+                  </span>
+                  <span className="text-[11px] text-slate-400 tabular-nums">
+                    {dev.last_sync ? `آخر سحب: ${dev.last_sync.slice(5, 16)}` : 'لم يُسحب بعد'}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Multi-Device Pull Summary */}
+        {pullAllRes && (
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+            <p className="font-bold text-slate-800 dark:text-white">{pullAllRes.message}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {pullAllRes.results.map((r) => (
+                <div
+                  key={r.device_id}
+                  className={`px-3 py-2 rounded-lg border ${
+                    r.ok
+                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-300'
+                      : 'bg-rose-50/70 border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-300'
+                  }`}
+                >
+                  <div className="font-bold">{r.name}</div>
+                  {r.ok ? (
+                    <div className="tabular-nums">
+                      مسحوب: {r.pulled} | جديد: {r.inserted}
+                    </div>
+                  ) : (
+                    <div className="truncate">{r.error}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Wi-Fi / LAN Auto Discovery Banner */}
       <div className="rounded-2xl bg-gradient-to-l from-sky-50 to-teal-50 dark:from-slate-900 dark:to-slate-900 border border-teal-200 dark:border-teal-900/60 p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -277,7 +557,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               <span>البحث التلقائي وسحب البيانات عبر الواي فاي والشبكة المحلية (LAN)</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              لا تحتاج لتوصيل كابل باللابتوب! يكفي أن يكون جهاز البصمة موصلاً بكابل إيثرنت في الراوتر، واللابتوب متصلاً بنفس شبكة الواي فاي الخاصة بالراوتر. اضغط بحث وسيكتشف التطبيق عنوان الجهاز تلقائياً.
+              لا تحتاج لتوصيل كابل باللابتوب! يكفي أن يكون جهاز البصمة موصلاً بكابل إيثرنت في الراوتر، واللابتوب متصلاً بنفس شبكة الواي فاي الخاصة بالراوتر. اضغط بحث وسيكتشف التطبيق جميع أجهزة البصمة المتاحة على الشبكة.
             </p>
             {localIp && (
               <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
@@ -312,12 +592,12 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             {discovered.map((dev) => (
               <div
                 key={dev.ip}
-                className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-teal-200 dark:border-slate-700 shadow-xs"
+                className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-teal-200 dark:border-slate-700 shadow-xs"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="tabular-nums font-bold text-sm text-slate-900 dark:text-white">{dev.ip}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
                       {dev.latency_ms} ms
                     </span>
                   </div>
@@ -325,12 +605,20 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                     {dev.device_name} — {dev.serial_number}
                   </p>
                 </div>
-                <button
-                  onClick={() => handleTestConnection(dev.ip)}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
-                >
-                  اختيار واتصال
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => handleOpenAddDevice({ ip: dev.ip, port: dev.port, name: dev.device_name })}
+                    className="px-2.5 py-1.5 rounded-lg border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-bold cursor-pointer"
+                  >
+                    حفظ كجهاز
+                  </button>
+                  <button
+                    onClick={() => handleTestConnection(dev.ip)}
+                    className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    اتصال
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -340,7 +628,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       {/* Connection Settings + Device Info */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">إعدادات الاتصال بجهاز K14</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            إعدادات الاتصال — {selectedDevice ? `${selectedDevice.name} (${selectedDevice.branch})` : 'جهاز البصمة'}
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -454,7 +744,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           ) : (
             <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-sm gap-2">
               <HardDrive className="w-10 h-10 opacity-40" />
-              <p>اضغط &quot;حفظ واختبار الاتصال&quot; لعرض حالة وسعة جهاز K14</p>
+              <p>اضغط &quot;حفظ واختبار الاتصال&quot; لعرض حالة وسعة جهاز البصمة</p>
             </div>
           )}
         </div>
@@ -462,7 +752,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 
       {/* Operations Grid */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white">عمليات التحكم والمزامنة مع K14</h3>
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          عمليات التحكم والمزامنة مع الجهاز المحدد ({ip})
+        </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <button
             onClick={() => runAction('pull_att', () => api.pullAttendance(currentConn()), true)}
@@ -533,7 +825,6 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 
       {/* Live Monitor + USB Fallback */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Live Capture */}
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -541,7 +832,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                 <Radio className={`w-4 h-4 ${liveActive ? 'text-emerald-500 animate-pulse' : 'text-slate-400'}`} />
                 <span>المراقبة الحية للبصمات (Real-Time)</span>
               </h3>
-              <p className="text-xs text-slate-400">تظهر البصمة فور تسجيلها على جهاز K14 وتُحفظ تلقائياً</p>
+              <p className="text-xs text-slate-400">تظهر البصمة فور تسجيلها على الجهاز وتُحفظ تلقائياً</p>
             </div>
             <button
               onClick={toggleLiveCapture}
@@ -630,6 +921,134 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
         </div>
       </div>
 
+      {/* Add / Edit Device Modal */}
+      <Modal
+        open={deviceModalOpen}
+        onClose={() => setDeviceModalOpen(false)}
+        title={devForm.id ? 'تعديل بيانات جهاز البصمة' : 'إضافة جهاز بصمة جديد'}
+      >
+        <form onSubmit={handleSaveDeviceModal} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold mb-1">اسم الجهاز *</label>
+              <input
+                required
+                type="text"
+                value={devForm.name}
+                onChange={(e) => setDevForm({ ...devForm, name: e.target.value })}
+                placeholder="مثال: جهاز البوابة الرئيسية"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">الفرع / الموقع</label>
+              <input
+                type="text"
+                value={devForm.branch}
+                onChange={(e) => setDevForm({ ...devForm, branch: e.target.value })}
+                placeholder="مثال: فرع القاهرة"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">الطراز / الموديل</label>
+              <input
+                type="text"
+                value={devForm.model}
+                onChange={(e) => setDevForm({ ...devForm, model: e.target.value })}
+                placeholder="ZKTeco K14 / K40 / iClock"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">عنوان IP *</label>
+              <input
+                required
+                type="text"
+                value={devForm.ip}
+                onChange={(e) => setDevForm({ ...devForm, ip: e.target.value })}
+                dir="ltr"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">المنفذ (Port)</label>
+              <input
+                type="number"
+                value={devForm.port}
+                onChange={(e) => setDevForm({ ...devForm, port: e.target.value })}
+                dir="ltr"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">مفتاح الاتصال (Comm Key)</label>
+              <input
+                type="number"
+                value={devForm.password}
+                onChange={(e) => setDevForm({ ...devForm, password: e.target.value })}
+                dir="ltr"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">البروتوكول</label>
+              <select
+                value={devForm.protocol}
+                onChange={(e) => setDevForm({ ...devForm, protocol: e.target.value as 'tcp' | 'udp' })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+              >
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 text-xs pt-1">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={devForm.ommit_ping}
+                onChange={(e) => setDevForm({ ...devForm, ommit_ping: e.target.checked })}
+              />
+              <span>تخطي اختبار Ping قبل الاتصال</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={devForm.is_active}
+                onChange={(e) => setDevForm({ ...devForm, is_active: e.target.checked })}
+              />
+              <span>جهاز نشط (يُشمل عند السحب من جميع الأجهزة)</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={devForm.is_default}
+                onChange={(e) => setDevForm({ ...devForm, is_default: e.target.checked })}
+              />
+              <span>تعيين كجهاز افتراضي</span>
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setDeviceModalOpen(false)}
+              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
+            >
+              حفظ الجهاز
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Clear Confirmation Modal */}
       <Modal
         open={confirmClearModal}
@@ -640,7 +1059,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 text-sm">
             <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
             <p>
-              تحذير: سيؤدي هذا الإجراء إلى مسح جميع سجلات البصمة المخزنة في ذاكرة جهاز ZKTeco K14 نهائياً. تأكد من سحب السجلات إلى البرنامج أولاً!
+              تحذير: سيؤدي هذا الإجراء إلى مسح جميع سجلات البصمة المخزنة في ذاكرة الجهاز ({ip}) نهائياً. تأكد من سحب السجلات إلى البرنامج أولاً!
             </p>
           </div>
           <div className="flex justify-end gap-3">

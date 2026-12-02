@@ -11,7 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { api, formatNum } from '../api/client';
-import type { AppSettings, Employee, Shift } from '../types';
+import type { AppSettings, DeviceRecord, Employee, Shift } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -39,6 +39,8 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [devices, setDevices] = useState<DeviceRecord[]>([]);
+  const [targetDeviceId, setTargetDeviceId] = useState<number | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('الكل');
   const [loading, setLoading] = useState(true);
@@ -56,13 +58,18 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [empRes, shiftRes] = await Promise.all([
+      const [empRes, shiftRes, devRes] = await Promise.all([
         api.getEmployees({ search, department: deptFilter }),
         api.getShifts(),
+        api.getDevices(),
       ]);
       setEmployees(empRes.employees);
       setDepartments(empRes.departments);
       setShifts(shiftRes.shifts);
+      setDevices(devRes.devices);
+      if (devRes.devices.length > 0 && targetDeviceId === undefined) {
+        setTargetDeviceId(devRes.devices[0].id);
+      }
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'تعذر تحميل الموظفين', 'error');
     } finally {
@@ -187,7 +194,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
   const handlePushAll = async () => {
     setPushingAll(true);
     try {
-      const res = await api.pushAllEmployeesToDevice(removeOthersOnPush);
+      const res = await api.pushAllEmployeesToDevice(removeOthersOnPush, targetDeviceId);
       showToast(res.message, 'success');
       setPushAllModal(false);
       loadAll();
@@ -259,7 +266,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
           >
             <UploadCloud className="w-4 h-4" />
-            <span>رفع الكل للجهاز (K14)</span>
+            <span>رفع الكل للجهاز</span>
           </button>
           <button
             onClick={handlePullFromDevice}
@@ -267,7 +274,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
           >
             <DownloadCloud className="w-4 h-4" />
-            <span>{pulling ? 'جاري السحب...' : 'سحب من K14'}</span>
+            <span>{pulling ? 'جاري السحب...' : 'سحب من الجهاز'}</span>
           </button>
           <button
             onClick={openAdd}
@@ -509,13 +516,30 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       <Modal
         open={pushAllModal}
         onClose={() => setPushAllModal(false)}
-        title="رفع بيانات الموظفين إلى جهاز ZKTeco K14"
+        title="رفع بيانات الموظفين إلى جهاز البصمة"
       >
         <div className="space-y-4 text-sm">
+          {devices.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold mb-1">الجهاز المستهدف</label>
+              <select
+                value={targetDeviceId ?? ''}
+                onChange={(e) => setTargetDeviceId(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+              >
+                {devices.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.branch}) — {d.ip}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 space-y-1.5 text-xs leading-relaxed">
             <p className="font-bold">ماذا يحدث عند الرفع؟</p>
             <p>
-              سيتم إرسال جميع الموظفين النشطين ({employees.filter((e) => e.status === 'active').length} موظف) إلى جهاز K14.
+              سيتم إرسال جميع الموظفين النشطين ({employees.filter((e) => e.status === 'active').length} موظف) إلى جهاز البصمة المحدد.
               الموظفون الموجودون بنفس الكود سيتم تحديث أسمائهم وصلاحياتهم مع <strong>الحفاظ التام على بصمات الأصابع المسجلة لهم</strong>.
             </p>
           </div>
@@ -528,7 +552,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               className="mt-0.5"
             />
             <span>
-              <strong>جعل البرنامج هو المرجع الأساسي:</strong> حذف أي مستخدمين على جهاز K14 غير موجودين في قائمة البرنامج الحالية. (اتركه غير محدد للدمج الآمن)
+              <strong>جعل البرنامج هو المرجع الأساسي:</strong> حذف أي مستخدمين على جهاز البصمة غير موجودين في قائمة البرنامج الحالية. (اتركه غير محدد للدمج الآمن)
             </span>
           </label>
 
@@ -546,7 +570,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               disabled={pushingAll}
               className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
             >
-              {pushingAll ? 'جاري الرفع للجهاز...' : 'تأكيد الرفع إلى K14'}
+              {pushingAll ? 'جاري الرفع للجهاز...' : 'تأكيد الرفع إلى الجهاز'}
             </button>
           </div>
         </div>

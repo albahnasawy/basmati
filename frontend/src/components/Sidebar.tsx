@@ -21,7 +21,7 @@ interface SidebarProps {
 
 const navItems: { id: PageId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
-  { id: 'device', label: 'جهاز البصمة K14', icon: Cpu },
+  { id: 'device', label: 'أجهزة البصمة', icon: Cpu },
   { id: 'employees', label: 'الموظفون', icon: Users },
   { id: 'shifts', label: 'الورديات والعطلات', icon: Clock },
   { id: 'attendance', label: 'سجل الحضور والانصراف', icon: Fingerprint },
@@ -71,8 +71,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onSelect, companyN
       {/* Footer badge & copyright */}
       <div className="p-3.5 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-1.5">
         <div className="flex items-center justify-between">
-          <span>ZKTeco K14</span>
-          <span className="px-2 py-0.5 rounded-md bg-slate-800 text-teal-400 tabular-nums">v1.0</span>
+          <span>ZKTeco Pro</span>
+          <span className="px-2 py-0.5 rounded-md bg-slate-800 text-teal-400 tabular-nums">v1.1.0</span>
         </div>
         <button
           type="button"

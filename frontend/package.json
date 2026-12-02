@@ -1,7 +1,7 @@
 {
   "name": "zkteco-k14-pro",
-  "version": "1.0.0",
-  "description": "بصمتي Pro — نظام إدارة الحضور والانصراف لجهاز ZKTeco K14",
+  "version": "1.1.0",
+  "description": "بصمتي Pro — نظام إدارة الحضور والانصراف لأجهزة البصمة ZKTeco",
   "author": "Right Advisor - Ahmed Al-Bahnasawy",
   "type": "module",
   "main": "electron/main.cjs",
