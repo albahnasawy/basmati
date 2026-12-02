@@ -4,9 +4,11 @@ import { api } from '../api/client';
 import type { Holiday, Shift } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n';
 
 export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged }) => {
   const { showToast } = useToast();
+  const { tr } = useI18n();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
 
@@ -33,7 +35,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
       setShifts(res.shifts);
       setHolidays(res.holidays);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر تحميل الورديات', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر تحميل الورديات', 'Failed to load shifts'), 'error');
     }
   };
 
@@ -78,28 +80,28 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
     try {
       if (editingShiftId) {
         await api.updateShift(editingShiftId, shiftForm);
-        showToast('تم تحديث الوردية بنجاح', 'success');
+        showToast(tr('تم تحديث الوردية بنجاح', 'Shift updated successfully'), 'success');
       } else {
         await api.createShift(shiftForm);
-        showToast('تم إضافة الوردية بنجاح', 'success');
+        showToast(tr('تم إضافة الوردية بنجاح', 'Shift added successfully'), 'success');
       }
       setShiftModal(false);
       onDataChanged();
       load();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل حفظ الوردية', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل حفظ الوردية', 'Failed to save shift'), 'error');
     }
   };
 
   const handleDeleteShift = async (s: Shift) => {
-    if (!confirm(`هل تريد حذف وردية "${s.name}"؟`)) return;
+    if (!confirm(tr(`هل تريد حذف وردية "${s.name}"؟`, `Delete shift "${s.name}"?`))) return;
     try {
       await api.deleteShift(s.id);
-      showToast('تم حذف الوردية', 'success');
+      showToast(tr('تم حذف الوردية', 'Shift deleted'), 'success');
       onDataChanged();
       load();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'لا يمكن حذف الوردية', 'error');
+      showToast(err instanceof Error ? err.message : tr('لا يمكن حذف الوردية', 'Cannot delete shift'), 'error');
     }
   };
 
@@ -110,11 +112,11 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
       await api.createHoliday({ name: holidayName.trim(), date: holidayDate });
       setHolidayName('');
       setHolidayDate('');
-      showToast('تم إضافة العطلة الرسمية', 'success');
+      showToast(tr('تم إضافة العطلة الرسمية', 'Public holiday added'), 'success');
       onDataChanged();
       load();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل إضافة العطلة', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل إضافة العطلة', 'Failed to add holiday'), 'error');
     }
   };
 
@@ -125,14 +127,14 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Clock className="w-5 h-5 text-teal-600" />
-            <span>مواعيد العمل والورديات</span>
+            <span>{tr('مواعيد العمل والورديات', 'Work Schedules & Shifts')}</span>
           </h3>
           <button
             onClick={openAddShift}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>إضافة وردية</span>
+            <span>{tr('إضافة وردية', 'Add Shift')}</span>
           </button>
         </div>
 
@@ -152,7 +154,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
                 <div className="flex items-center gap-1">
                   {Boolean(s.is_default) && (
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                      افتراضية
+                      {tr('افتراضية', 'Default')}
                     </span>
                   )}
                   <button
@@ -171,10 +173,10 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span>سماح التأخير: {s.grace_minutes} د</span>
-                <span>سماح المبكر: {s.early_leave_grace} د</span>
-                <span>حد الإضافي: {s.overtime_min_minutes} د</span>
-                <span>الاستراحة: {s.break_minutes} د</span>
+                <span>{tr(`سماح التأخير: ${s.grace_minutes} د`, `Late Grace: ${s.grace_minutes}m`)}</span>
+                <span>{tr(`سماح المبكر: ${s.early_leave_grace} د`, `Early Grace: ${s.early_leave_grace}m`)}</span>
+                <span>{tr(`حد الإضافي: ${s.overtime_min_minutes} د`, `Overtime Min: ${s.overtime_min_minutes}m`)}</span>
+                <span>{tr(`الاستراحة: ${s.break_minutes} د`, `Break: ${s.break_minutes}m`)}</span>
               </div>
             </div>
           ))}
@@ -185,14 +187,14 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Calendar className="w-5 h-5 text-teal-600" />
-          <span>العطلات الرسمية</span>
+          <span>{tr('العطلات الرسمية', 'Public Holidays')}</span>
         </h3>
 
         <form onSubmit={handleAddHoliday} className="flex flex-wrap items-center gap-3">
           <input
             type="text"
             required
-            placeholder="اسم العطلة (مثل: عيد الفطر)"
+            placeholder={tr('اسم العطلة (مثل: عيد الفطر)', 'Holiday name (e.g. National Day)')}
             value={holidayName}
             onChange={(e) => setHolidayName(e.target.value)}
             className="flex-1 min-w-52 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
@@ -208,7 +210,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
             type="submit"
             className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
           >
-            إضافة عطلة
+            {tr('إضافة عطلة', 'Add Holiday')}
           </button>
         </form>
 
@@ -235,7 +237,9 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
             </div>
           ))}
           {holidays.length === 0 && (
-            <p className="text-xs text-slate-400 col-span-full py-4 text-center">لا توجد عطلات رسمية مضافة</p>
+            <p className="text-xs text-slate-400 col-span-full py-4 text-center">
+              {tr('لا توجد عطلات رسمية مضافة', 'No public holidays added')}
+            </p>
           )}
         </div>
       </div>
@@ -244,11 +248,11 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
       <Modal
         open={shiftModal}
         onClose={() => setShiftModal(false)}
-        title={editingShiftId ? 'تعديل الوردية' : 'إضافة وردية جديدة'}
+        title={editingShiftId ? tr('تعديل الوردية', 'Edit Shift') : tr('إضافة وردية جديدة', 'Add New Shift')}
       >
         <form onSubmit={handleSaveShift} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold mb-1">اسم الوردية *</label>
+            <label className="block text-xs font-semibold mb-1">{tr('اسم الوردية *', 'Shift Name *')}</label>
             <input
               required
               type="text"
@@ -259,7 +263,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">وقت البداية</label>
+              <label className="block text-xs font-semibold mb-1">{tr('وقت البداية', 'Start Time')}</label>
               <input
                 type="time"
                 value={shiftForm.start_time}
@@ -268,7 +272,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">وقت النهاية</label>
+              <label className="block text-xs font-semibold mb-1">{tr('وقت النهاية', 'End Time')}</label>
               <input
                 type="time"
                 value={shiftForm.end_time}
@@ -277,7 +281,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">سماح التأخير (دقيقة)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('سماح التأخير (دقيقة)', 'Late Grace (min)')}</label>
               <input
                 type="number"
                 min="0"
@@ -287,7 +291,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">سماح الانصراف المبكر (دقيقة)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('سماح الانصراف المبكر (دقيقة)', 'Early Leave Grace (min)')}</label>
               <input
                 type="number"
                 min="0"
@@ -297,7 +301,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الحد الأدنى لاحتساب الإضافي (دقيقة)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الحد الأدنى لاحتساب الإضافي (دقيقة)', 'Min Overtime (min)')}</label>
               <input
                 type="number"
                 min="0"
@@ -307,7 +311,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">دقائق الاستراحة المخصومة</label>
+              <label className="block text-xs font-semibold mb-1">{tr('دقائق الاستراحة المخصومة', 'Break Deduction (min)')}</label>
               <input
                 type="number"
                 min="0"
@@ -325,7 +329,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
                 checked={shiftForm.is_overnight}
                 onChange={(e) => setShiftForm({ ...shiftForm, is_overnight: e.target.checked })}
               />
-              <span>وردية ليلية (تمتد لليوم التالي)</span>
+              <span>{tr('وردية ليلية (تمتد لليوم التالي)', 'Overnight Shift (spans next day)')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -333,7 +337,7 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
                 checked={shiftForm.is_default}
                 onChange={(e) => setShiftForm({ ...shiftForm, is_default: e.target.checked })}
               />
-              <span>تعيين كوردية افتراضية للموظفين الجدد</span>
+              <span>{tr('تعيين كوردية افتراضية للموظفين الجدد', 'Set as default shift for new employees')}</span>
             </label>
           </div>
 
@@ -343,13 +347,13 @@ export const Shifts: React.FC<{ onDataChanged: () => void }> = ({ onDataChanged 
               onClick={() => setShiftModal(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
             >
-              حفظ الوردية
+              {tr('حفظ الوردية', 'Save Shift')}
             </button>
           </div>
         </form>

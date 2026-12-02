@@ -1,15 +1,18 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { CalendarPlus, Check, X, Trash2 } from 'lucide-react';
-import { api, LEAVE_TYPE_LABELS } from '../api/client';
+import { api, LEAVE_TYPE_LABELS, LEAVE_TYPE_LABELS_EN } from '../api/client';
 import type { Employee, LeaveRequest } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n';
 
 export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void }> = ({
   refreshSignal,
   onDataChanged,
 }) => {
   const { showToast } = useToast();
+  const { lang, tr } = useI18n();
+  const leaveLabels = lang === 'en' ? LEAVE_TYPE_LABELS_EN : LEAVE_TYPE_LABELS;
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
@@ -40,7 +43,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
         setForm((p) => ({ ...p, employee_id: String(empRes.employees[0].id) }));
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر تحميل الإجازات', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر تحميل الإجازات', 'Failed to load leaves'), 'error');
     }
   };
 
@@ -61,12 +64,12 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
         status: form.status,
         reason: form.reason,
       });
-      showToast('تم تسجيل الإجازة / الإذن بنجاح', 'success');
+      showToast(tr('تم تسجيل الإجازة / الإذن بنجاح', 'Leave / permission recorded successfully'), 'success');
       setModalOpen(false);
       onDataChanged();
       load();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل الحفظ', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل الحفظ', 'Failed to save'), 'error');
     }
   };
 
@@ -80,16 +83,16 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">تصفية الحالة:</span>
+          <span className="text-xs font-semibold text-slate-500">{tr('تصفية الحالة:', 'Filter Status:')}</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
           >
-            <option value="all">الكل</option>
-            <option value="approved">معتمد</option>
-            <option value="pending">قيد المراجعة</option>
-            <option value="rejected">مرفوض</option>
+            <option value="all">{tr('الكل', 'All')}</option>
+            <option value="approved">{tr('معتمد', 'Approved')}</option>
+            <option value="pending">{tr('قيد المراجعة', 'Pending')}</option>
+            <option value="rejected">{tr('مرفوض', 'Rejected')}</option>
           </select>
         </div>
 
@@ -98,24 +101,24 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
         >
           <CalendarPlus className="w-4 h-4" />
-          <span>تسجيل إجازة / إذن / مأمورية</span>
+          <span>{tr('تسجيل إجازة / إذن / مأمورية', 'New Leave / Permission / Trip')}</span>
         </button>
       </div>
 
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-right">
+          <table className="w-full text-sm text-start">
             <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-3 px-4">الموظف</th>
-                <th className="py-3 px-4">النوع</th>
-                <th className="py-3 px-4">من تاريخ</th>
-                <th className="py-3 px-4">إلى تاريخ</th>
-                <th className="py-3 px-4">الساعات</th>
-                <th className="py-3 px-4">الاحتساب</th>
-                <th className="py-3 px-4">السبب</th>
-                <th className="py-3 px-4">الحالة</th>
-                <th className="py-3 px-4 text-center">إجراءات</th>
+                <th className="py-3 px-4">{tr('الموظف', 'Employee')}</th>
+                <th className="py-3 px-4">{tr('النوع', 'Type')}</th>
+                <th className="py-3 px-4">{tr('من تاريخ', 'From Date')}</th>
+                <th className="py-3 px-4">{tr('إلى تاريخ', 'To Date')}</th>
+                <th className="py-3 px-4">{tr('الساعات', 'Hours')}</th>
+                <th className="py-3 px-4">{tr('الاحتساب', 'Pay Status')}</th>
+                <th className="py-3 px-4">{tr('السبب', 'Reason')}</th>
+                <th className="py-3 px-4">{tr('الحالة', 'Status')}</th>
+                <th className="py-3 px-4 text-center">{tr('إجراءات', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -126,11 +129,13 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
                     <div className="text-xs text-slate-400">#{lv.employee_code}</div>
                   </td>
                   <td className="py-3 px-4 font-semibold text-teal-700 dark:text-teal-300">
-                    {LEAVE_TYPE_LABELS[lv.leave_type] || lv.leave_type}
+                    {leaveLabels[lv.leave_type] || lv.leave_type}
                   </td>
                   <td className="py-3 px-4 tabular-nums text-xs">{lv.start_date}</td>
                   <td className="py-3 px-4 tabular-nums text-xs">{lv.end_date}</td>
-                  <td className="py-3 px-4 tabular-nums text-xs">{lv.hours > 0 ? `${lv.hours} س` : 'يوم كامل'}</td>
+                  <td className="py-3 px-4 tabular-nums text-xs">
+                    {lv.hours > 0 ? tr(`${lv.hours} س`, `${lv.hours} h`) : tr('يوم كامل', 'Full Day')}
+                  </td>
                   <td className="py-3 px-4">
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
@@ -139,7 +144,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
                           : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                       }`}
                     >
-                      {lv.is_paid ? 'مدفوعة' : 'بدون أجر'}
+                      {lv.is_paid ? tr('مدفوعة', 'Paid') : tr('بدون أجر', 'Unpaid')}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-xs text-slate-500 max-w-48 truncate">{lv.reason || '—'}</td>
@@ -153,21 +158,25 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
                             : 'bg-amber-100 text-amber-700'
                       }`}
                     >
-                      {lv.status === 'approved' ? 'معتمد' : lv.status === 'rejected' ? 'مرفوض' : 'معلق'}
+                      {lv.status === 'approved'
+                        ? tr('معتمد', 'Approved')
+                        : lv.status === 'rejected'
+                          ? tr('مرفوض', 'Rejected')
+                          : tr('معلق', 'Pending')}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-center gap-1">
                       <button
                         onClick={() => handleStatusChange(lv.id, 'approved')}
-                        title="اعتماد"
+                        title={tr('اعتماد', 'Approve')}
                         className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleStatusChange(lv.id, 'rejected')}
-                        title="رفض"
+                        title={tr('رفض', 'Reject')}
                         className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
@@ -178,7 +187,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
                           onDataChanged();
                           load();
                         }}
-                        title="حذف"
+                        title={tr('حذف', 'Delete')}
                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -190,7 +199,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
               {leaves.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-400">
-                    لا توجد طلبات إجازة أو أذونات مسجلة
+                    {tr('لا توجد طلبات إجازة أو أذونات مسجلة', 'No leave or permission requests found')}
                   </td>
                 </tr>
               )}
@@ -199,10 +208,14 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
         </div>
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="تسجيل إجازة / إذن / مأمورية">
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={tr('تسجيل إجازة / إذن / مأمورية', 'Record Leave / Permission / Trip')}
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold mb-1">الموظف</label>
+            <label className="block text-xs font-semibold mb-1">{tr('الموظف', 'Employee')}</label>
             <select
               required
               value={form.employee_id}
@@ -218,13 +231,13 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">النوع</label>
+              <label className="block text-xs font-semibold mb-1">{tr('النوع', 'Type')}</label>
               <select
                 value={form.leave_type}
                 onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               >
-                {Object.entries(LEAVE_TYPE_LABELS).map(([k, label]) => (
+                {Object.entries(leaveLabels).map(([k, label]) => (
                   <option key={k} value={k}>
                     {label}
                   </option>
@@ -232,18 +245,18 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الحالة</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الحالة', 'Status')}</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               >
-                <option value="approved">معتمد</option>
-                <option value="pending">قيد المراجعة</option>
+                <option value="approved">{tr('معتمد', 'Approved')}</option>
+                <option value="pending">{tr('قيد المراجعة', 'Pending')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">من تاريخ</label>
+              <label className="block text-xs font-semibold mb-1">{tr('من تاريخ', 'From Date')}</label>
               <input
                 type="date"
                 required
@@ -253,7 +266,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">إلى تاريخ</label>
+              <label className="block text-xs font-semibold mb-1">{tr('إلى تاريخ', 'To Date')}</label>
               <input
                 type="date"
                 required
@@ -266,7 +279,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
 
           {(form.leave_type === 'late_permission' || form.leave_type === 'early_permission') && (
             <div>
-              <label className="block text-xs font-semibold mb-1">عدد ساعات الإذن</label>
+              <label className="block text-xs font-semibold mb-1">{tr('عدد ساعات الإذن', 'Permission Hours')}</label>
               <input
                 type="number"
                 step="0.5"
@@ -279,7 +292,7 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
           )}
 
           <div>
-            <label className="block text-xs font-semibold mb-1">السبب / ملاحظات</label>
+            <label className="block text-xs font-semibold mb-1">{tr('السبب / ملاحظات', 'Reason / Notes')}</label>
             <input
               type="text"
               value={form.reason}
@@ -294,13 +307,13 @@ export const Leaves: React.FC<{ refreshSignal: number; onDataChanged: () => void
               onClick={() => setModalOpen(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
             >
-              حفظ الطلب
+              {tr('حفظ الطلب', 'Save Request')}
             </button>
           </div>
         </form>

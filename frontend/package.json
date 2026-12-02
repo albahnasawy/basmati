@@ -1,8 +1,14 @@
 {
   "name": "zkteco-k14-pro",
-  "version": "1.1.0",
-  "description": "بصمتي Pro — نظام إدارة الحضور والانصراف لأجهزة البصمة ZKTeco",
-  "author": "Right Advisor - Ahmed Al-Bahnasawy",
+  "version": "1.2.0",
+  "description": "Basmati Pro — Multi-Device ZKTeco Biometric Attendance & Payroll System",
+  "author": "Right Advisor - Ahmed Al-Bahnasawy <eng.a.elbahnassawy@gmail.com>",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "homepage": "https://rightadvisorgroup.com/studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/albahnasawy/basmati-pro-zkteco-k14.git"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -10,7 +16,8 @@
     "build": "tsc -b && vite build",
     "electron": "electron .",
     "electron:dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
-    "dist": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis",
+    "dist:msix": "npm run build && electron-builder --win appx"
   },
   "build": {
     "appId": "com.rightadvisor.basmatipro",
@@ -42,6 +49,16 @@
       ],
       "icon": "electron/icon.ico",
       "artifactName": "Basmati-Pro-Setup-${version}.exe"
+    },
+    "appx": {
+      "applicationId": "BasmatiPro",
+      "identityName": "RightAdvisor.BasmatiPro",
+      "publisherDisplayName": "Right Advisor - Ahmed Al-Bahnasawy",
+      "languages": [
+        "ar-EG",
+        "en-US"
+      ],
+      "showNameOnTiles": true
     },
     "nsis": {
       "oneClick": false,

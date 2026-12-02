@@ -1,19 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { api } from '../api/client';
+import { useI18n } from '../i18n';
 
 interface SplashIntroProps {
   onComplete: () => void;
 }
 
-const STATUS_MESSAGES = [
+const STATUS_MESSAGES_AR = [
   'جاري تهيئة قاعدة البيانات المحلية...',
   'جاري تشغيل محرك الاتصال بأجهزة البصمة...',
   'جاري تجهيز لوحة التحكم والتقارير...',
   'مرحباً بك في بصمتي Pro',
 ];
 
+const STATUS_MESSAGES_EN = [
+  'Initializing local database...',
+  'Starting ZKTeco biometric engine...',
+  'Preparing dashboard & reports...',
+  'Welcome to Basmati Pro',
+];
+
 export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete }) => {
+  const { lang } = useI18n();
+  const STATUS_MESSAGES = lang === 'en' ? STATUS_MESSAGES_EN : STATUS_MESSAGES_AR;
   const [progress, setProgress] = useState(10);
   const [statusIdx, setStatusIdx] = useState(0);
   const [closing, setClosing] = useState(false);

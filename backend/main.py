@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 from database import init_db
-from routers import attendance, device, employees, leaves, payroll, reports, settings, shifts
+from routers import attendance, auth, device, employees, leaves, payroll, reports, settings, shifts
 
 
 @asynccontextmanager
@@ -22,8 +22,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="بصمتي Pro — ZKTeco K14 API",
-    version="1.0.0",
+    title="بصمتي Pro — ZKTeco API",
+    version="1.2.0",
     lifespan=lifespan,
 )
 
@@ -41,6 +41,7 @@ def health_check():
     return {"status": "ok", "service": "zkteco-k14-backend"}
 
 
+app.include_router(auth.router)
 app.include_router(device.router)
 app.include_router(employees.router)
 app.include_router(shifts.router)

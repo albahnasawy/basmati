@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatArabicDateTime } from '../api/client';
+import { useI18n } from '../i18n';
 
 interface PrintReportWrapperProps {
   companyName: string;
@@ -16,7 +17,8 @@ export const PrintReportWrapper: React.FC<PrintReportWrapperProps> = ({
   subtitle,
   children,
 }) => {
-  const printedAt = formatArabicDateTime(new Date());
+  const { lang, tr } = useI18n();
+  const printedAt = formatArabicDateTime(new Date(), lang);
 
   return (
     <div className="print-container bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
@@ -28,7 +30,7 @@ export const PrintReportWrapper: React.FC<PrintReportWrapperProps> = ({
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{companyAddress}</p>
           )}
         </div>
-        <div className="text-left">
+        <div className="text-end">
           <h4 className="text-base font-bold text-teal-700 dark:text-teal-400">{title}</h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
         </div>
@@ -38,8 +40,8 @@ export const PrintReportWrapper: React.FC<PrintReportWrapperProps> = ({
 
       {/* Print footer */}
       <div className="mt-6 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span>نظام بصمتي Pro — تصميم وتطوير: Right Advisor - Ahmed Al-Bahnasawy | +201000823808</span>
-        <span>rightadvisorgroup.com/studio | تاريخ الطباعة: {printedAt}</span>
+        <span>{tr('نظام بصمتي Pro — تصميم وتطوير: Right Advisor - Ahmed Al-Bahnasawy | +201000823808', 'Basmati Pro — Right Advisor - Ahmed Al-Bahnasawy | +201000823808')}</span>
+        <span>rightadvisorgroup.com/studio | {tr('تاريخ الطباعة:', 'Printed at:')} {printedAt}</span>
       </div>
     </div>
   );

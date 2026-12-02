@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   AttendanceSummary,
+  AuthStatus,
   DailyAttendanceRecord,
   DashboardData,
   DeviceInfo,
@@ -274,6 +275,19 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  // Auth
+  getAuthStatus: () => request<AuthStatus>('/auth/status'),
+  login: (username: string, password: string) =>
+    request<{ ok: boolean; username: string; role: string; is_default_password: boolean }>(
+      '/auth/login',
+      { method: 'POST', body: JSON.stringify({ username, password }) }
+    ),
+  changePassword: (payload: { username?: string; current_password: string; new_password: string }) =>
+    request<{ ok: boolean; username: string; message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   // Excel download URL
   getExcelExportUrl: (params: {
     report_type: 'daily' | 'monthly' | 'payroll' | 'raw_logs' | 'employees';
@@ -304,11 +318,11 @@ export async function exportReportPDF(filename: string, landscape = false): Prom
   return true;
 }
 
-export function formatMinutesToHHMM(minutes: number): string {
+export function formatMinutesToHHMM(minutes: number, lang: 'ar' | 'en' = 'ar'): string {
   const m = Math.max(0, Math.round(minutes || 0));
   const h = Math.floor(m / 60);
   const rem = m % 60;
-  return `${h}س ${rem}د`;
+  return lang === 'en' ? `${h}h ${rem}m` : `${h}س ${rem}د`;
 }
 
 export function formatNum(value: number | string | null | undefined, maxDecimals = 2): string {
@@ -318,8 +332,8 @@ export function formatNum(value: number | string | null | undefined, maxDecimals
   }).format(Number.isFinite(num) ? num : 0);
 }
 
-export function formatArabicDate(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+export function formatArabicDate(d: Date = new Date(), lang: 'ar' | 'en' = 'ar'): string {
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -327,8 +341,8 @@ export function formatArabicDate(d: Date = new Date()): string {
   }).format(d);
 }
 
-export function formatArabicDateTime(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+export function formatArabicDateTime(d: Date = new Date(), lang: 'ar' | 'en' = 'ar'): string {
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -347,4 +361,14 @@ export const LEAVE_TYPE_LABELS: Record<string, string> = {
   late_permission: 'إذن تأخير',
   early_permission: 'إذن انصراف مبكر',
   business_trip: 'مأمورية عمل',
+};
+
+export const LEAVE_TYPE_LABELS_EN: Record<string, string> = {
+  annual: 'Annual Leave',
+  sick: 'Sick Leave',
+  casual: 'Casual Leave',
+  unpaid: 'Unpaid Leave',
+  late_permission: 'Late Arrival Permission',
+  early_permission: 'Early Leave Permission',
+  business_trip: 'Business Trip',
 };

@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from database import DB_PATH, DEFAULT_SETTINGS, db_session, get_all_settings, init_db, now_iso
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "albahnasawy/basmati-pro-zkteco-k14"
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -22,6 +22,7 @@ class SettingsPayload(BaseModel):
     company_name: str
     company_address: str = ""
     currency: str = "ج.م"
+    app_language: str = "ar"
     device_ip: str = "192.168.1.201"
     device_port: int = 4370
     device_password: int = 0
@@ -45,6 +46,7 @@ def update_settings(payload: SettingsPayload):
         "company_name": payload.company_name.strip() or DEFAULT_SETTINGS["company_name"],
         "company_address": payload.company_address.strip(),
         "currency": payload.currency.strip() or "ج.م",
+        "app_language": "en" if payload.app_language == "en" else "ar",
         "device_ip": payload.device_ip.strip() or "192.168.1.201",
         "device_port": str(payload.device_port),
         "device_password": str(payload.device_password),

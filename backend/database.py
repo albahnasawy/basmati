@@ -1,5 +1,8 @@
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -13,6 +16,7 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "company_name": "شركتي لإدارة الأعمال",
     "company_address": "",
     "currency": "ج.م",
+    "app_language": "ar",
     "device_ip": "192.168.1.201",
     "device_port": "4370",
     "device_password": "0",
@@ -23,6 +27,23 @@ DEFAULT_SETTINGS: Dict[str, str] = {
     "absence_deduction_days": "1.0",
     "work_days_per_month": "30",
 }
+
+
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt_hex = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_hex.encode("utf-8"), 100_000)
+    return f"pbkdf2_sha256${salt_hex}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        scheme, salt_hex, expected_hex = stored_hash.split("$", 2)
+        if scheme != "pbkdf2_sha256":
+            return False
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_hex.encode("utf-8"), 100_000).hex()
+        return hmac.compare_digest(actual, expected_hex)
+    except Exception:
+        return False
 
 
 def get_connection() -> sqlite3.Connection:
@@ -146,6 +167,15 @@ def init_db() -> None:
                 last_sync TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'admin',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
             """
         )
 
@@ -198,6 +228,18 @@ def init_db() -> None:
                 ),
             )
 
+        # Seed default admin user if users table is empty
+        usr_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()
+        if usr_cnt and usr_cnt["cnt"] == 0:
+            ts = now_iso()
+            conn.execute(
+                """
+                INSERT INTO users (username, password_hash, role, created_at, updated_at)
+                VALUES (?, ?, 'admin', ?, ?)
+                """,
+                ("admin", hash_password("admin"), ts, ts),
+            )
+
 
 def get_all_settings(conn: sqlite3.Connection) -> Dict[str, Any]:
     rows = conn.execute("SELECT key, value FROM settings").fetchall()
@@ -207,6 +249,7 @@ def get_all_settings(conn: sqlite3.Connection) -> Dict[str, Any]:
         "company_name": merged["company_name"],
         "company_address": merged["company_address"],
         "currency": merged["currency"],
+        "app_language": merged.get("app_language", "ar"),
         "device_ip": merged["device_ip"],
         "device_port": int(merged.get("device_port", "4370") or 4370),
         "device_password": int(merged.get("device_password", "0") or 0),

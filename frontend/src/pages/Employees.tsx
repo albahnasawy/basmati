@@ -14,6 +14,7 @@ import { api, formatNum } from '../api/client';
 import type { AppSettings, DeviceRecord, Employee, Shift } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n';
 
 interface EmployeesProps {
   settings: AppSettings;
@@ -36,6 +37,7 @@ const emptyForm = {
 
 export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, onDataChanged }) => {
   const { showToast } = useToast();
+  const { tr } = useI18n();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
@@ -71,7 +73,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
         setTargetDeviceId(devRes.devices[0].id);
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر تحميل الموظفين', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر تحميل الموظفين', 'Failed to load employees'), 'error');
     } finally {
       setLoading(false);
     }
@@ -86,6 +88,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
     setEditingId(null);
     setForm({
       ...emptyForm,
+      department: tr('عام', 'General'),
       shift_id: defShift ? defShift.id : '',
     });
     setModalOpen(true);
@@ -96,7 +99,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
     setForm({
       employee_code: emp.employee_code,
       name: emp.name,
-      department: emp.department || 'عام',
+      department: emp.department || tr('عام', 'General'),
       job_title: emp.job_title || '',
       phone: emp.phone || '',
       card_number: emp.card_number || '',
@@ -114,7 +117,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       const payload = {
         employee_code: form.employee_code.trim(),
         name: form.name.trim(),
-        department: form.department.trim() || 'عام',
+        department: form.department.trim() || tr('عام', 'General'),
         job_title: form.job_title.trim(),
         phone: form.phone.trim(),
         card_number: form.card_number.trim(),
@@ -125,38 +128,38 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       };
       if (editingId) {
         await api.updateEmployee(editingId, payload);
-        showToast('تم تحديث بيانات الموظف بنجاح', 'success');
+        showToast(tr('تم تحديث بيانات الموظف بنجاح', 'Employee updated successfully'), 'success');
       } else {
         await api.createEmployee(payload);
-        showToast('تم إضافة الموظف بنجاح', 'success');
+        showToast(tr('تم إضافة الموظف بنجاح', 'Employee added successfully'), 'success');
       }
       setModalOpen(false);
       onDataChanged();
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل حفظ الموظف', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل حفظ الموظف', 'Failed to save employee'), 'error');
     }
   };
 
   const handleDelete = async (emp: Employee) => {
-    if (!confirm(`هل تريد حذف الموظف "${emp.name}" من البرنامج؟`)) return;
+    if (!confirm(tr(`هل تريد حذف الموظف "${emp.name}" من البرنامج؟`, `Delete employee "${emp.name}" from the app?`))) return;
     try {
       await api.deleteEmployee(emp.id, false);
-      showToast('تم حذف الموظف بنجاح', 'success');
+      showToast(tr('تم حذف الموظف بنجاح', 'Employee deleted'), 'success');
       onDataChanged();
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل الحذف', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل الحذف', 'Delete failed'), 'error');
     }
   };
 
   const handlePushToDevice = async (emp: Employee) => {
     try {
-      const res = await api.pushEmployeeToDevice(emp.id);
+      const res = await api.pushEmployeeToDevice(emp.id, targetDeviceId);
       showToast(res.message, 'success');
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر رفع الموظف إلى الجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر رفع الموظف إلى الجهاز', 'Failed to push employee to device'), 'error');
     }
   };
 
@@ -168,7 +171,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       onDataChanged();
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل سحب الموظفين من الجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل سحب الموظفين من الجهاز', 'Failed to pull users from device'), 'error');
     } finally {
       setPulling(false);
     }
@@ -184,7 +187,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       onDataChanged();
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل استيراد ملف Excel', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل استيراد ملف Excel', 'Failed to import Excel file'), 'error');
     } finally {
       setImportingExcel(false);
       e.target.value = '';
@@ -199,7 +202,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       setPushAllModal(false);
       loadAll();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل رفع الموظفين للجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل رفع الموظفين للجهاز', 'Failed to push employees to device'), 'error');
     } finally {
       setPushingAll(false);
     }
@@ -211,13 +214,13 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-64">
           <div className="relative flex-1 max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="بحث بالاسم أو الكود أو الهاتف..."
+              placeholder={tr('بحث بالاسم أو الكود أو الهاتف...', 'Search name, code, or phone...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full ps-9 pe-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
           <select
@@ -225,7 +228,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             onChange={(e) => setDeptFilter(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
           >
-            <option value="الكل">كل الأقسام</option>
+            <option value="الكل">{tr('كل الأقسام', 'All Departments')}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -248,7 +251,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>تحميل قالب Excel</span>
+            <span>{tr('تحميل قالب Excel', 'Excel Template')}</span>
           </a>
           <button
             onClick={() => excelInputRef.current?.click()}
@@ -256,7 +259,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
           >
             <Upload className="w-4 h-4" />
-            <span>{importingExcel ? 'جاري الاستيراد...' : 'استيراد من Excel'}</span>
+            <span>{importingExcel ? tr('جاري الاستيراد...', 'Importing...') : tr('استيراد من Excel', 'Import Excel')}</span>
           </button>
           <button
             onClick={() => {
@@ -266,7 +269,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
           >
             <UploadCloud className="w-4 h-4" />
-            <span>رفع الكل للجهاز</span>
+            <span>{tr('رفع الكل للجهاز', 'Push All to Device')}</span>
           </button>
           <button
             onClick={handlePullFromDevice}
@@ -274,14 +277,14 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
           >
             <DownloadCloud className="w-4 h-4" />
-            <span>{pulling ? 'جاري السحب...' : 'سحب من الجهاز'}</span>
+            <span>{pulling ? tr('جاري السحب...', 'Pulling...') : tr('سحب من الجهاز', 'Pull from Device')}</span>
           </button>
           <button
             onClick={openAdd}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
-            <span>إضافة موظف</span>
+            <span>{tr('إضافة موظف', 'Add Employee')}</span>
           </button>
         </div>
       </div>
@@ -289,18 +292,18 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       {/* Table */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-right">
+          <table className="w-full text-sm text-start">
             <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 text-xs">
               <tr>
-                <th className="py-3 px-4">الكود</th>
-                <th className="py-3 px-4">الاسم</th>
-                <th className="py-3 px-4">القسم</th>
-                <th className="py-3 px-4">المسمى الوظيفي</th>
-                <th className="py-3 px-4">الوردية</th>
-                <th className="py-3 px-4">البصمات</th>
-                <th className="py-3 px-4">الراتب ({settings.currency})</th>
-                <th className="py-3 px-4">الحالة</th>
-                <th className="py-3 px-4 text-center">إجراءات</th>
+                <th className="py-3 px-4">{tr('الكود', 'Code')}</th>
+                <th className="py-3 px-4">{tr('الاسم', 'Name')}</th>
+                <th className="py-3 px-4">{tr('القسم', 'Department')}</th>
+                <th className="py-3 px-4">{tr('المسمى الوظيفي', 'Job Title')}</th>
+                <th className="py-3 px-4">{tr('الوردية', 'Shift')}</th>
+                <th className="py-3 px-4">{tr('البصمات', 'Fingerprints')}</th>
+                <th className="py-3 px-4">{tr(`الراتب (${settings.currency})`, `Salary (${settings.currency})`)}</th>
+                <th className="py-3 px-4">{tr('الحالة', 'Status')}</th>
+                <th className="py-3 px-4 text-center">{tr('إجراءات', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -312,12 +315,14 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
                   <td className="py-3 px-4">
                     <div className="font-bold text-slate-900 dark:text-white">{emp.name}</div>
                     {emp.privilege >= 14 && (
-                      <span className="text-[11px] text-amber-600 font-semibold">مشرف جهاز</span>
+                      <span className="text-[11px] text-amber-600 font-semibold">{tr('مشرف جهاز', 'Device Admin')}</span>
                     )}
                   </td>
                   <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{emp.department}</td>
                   <td className="py-3 px-4 text-slate-500 dark:text-slate-400">{emp.job_title || '—'}</td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{emp.shift_name || 'افتراضي'}</td>
+                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                    {emp.shift_name || tr('افتراضي', 'Default')}
+                  </td>
                   <td className="py-3 px-4">
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
                       <Fingerprint className="w-3.5 h-3.5" />
@@ -335,28 +340,28 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
                           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                       }`}
                     >
-                      {emp.status === 'active' ? 'نشط' : 'موقوف'}
+                      {emp.status === 'active' ? tr('نشط', 'Active') : tr('موقوف', 'Inactive')}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-center gap-1.5">
                       <button
                         onClick={() => handlePushToDevice(emp)}
-                        title="رفع الموظف إلى جهاز K14"
+                        title={tr('رفع الموظف إلى جهاز البصمة', 'Push employee to biometric device')}
                         className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
                       >
                         <UploadCloud className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => openEdit(emp)}
-                        title="تعديل"
+                        title={tr('تعديل', 'Edit')}
                         className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(emp)}
-                        title="حذف"
+                        title={tr('حذف', 'Delete')}
                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -368,7 +373,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               {!loading && employees.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-400">
-                    لا يوجد موظفون مطابقون للبحث
+                    {tr('لا يوجد موظفون مطابقون للبحث', 'No matching employees found')}
                   </td>
                 </tr>
               )}
@@ -381,12 +386,14 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingId ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'}
+        title={editingId ? tr('تعديل بيانات الموظف', 'Edit Employee') : tr('إضافة موظف جديد', 'Add New Employee')}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">كود الموظف (على الجهاز) *</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('كود الموظف (على الجهاز) *', 'Employee Code (Device ID) *')}
+              </label>
               <input
                 required
                 type="text"
@@ -397,7 +404,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الاسم الكامل *</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الاسم الكامل *', 'Full Name *')}</label>
               <input
                 required
                 type="text"
@@ -407,7 +414,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">القسم</label>
+              <label className="block text-xs font-semibold mb-1">{tr('القسم', 'Department')}</label>
               <input
                 type="text"
                 value={form.department}
@@ -416,7 +423,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">المسمى الوظيفي</label>
+              <label className="block text-xs font-semibold mb-1">{tr('المسمى الوظيفي', 'Job Title')}</label>
               <input
                 type="text"
                 value={form.job_title}
@@ -425,7 +432,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الوردية</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الوردية', 'Shift')}</label>
               <select
                 value={form.shift_id}
                 onChange={(e) => setForm({ ...form, shift_id: e.target.value })}
@@ -439,7 +446,9 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الراتب الأساسي ({settings.currency})</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr(`الراتب الأساسي (${settings.currency})`, `Base Salary (${settings.currency})`)}
+              </label>
               <input
                 type="number"
                 min="0"
@@ -451,7 +460,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">رقم الهاتف</label>
+              <label className="block text-xs font-semibold mb-1">{tr('رقم الهاتف', 'Phone')}</label>
               <input
                 type="text"
                 value={form.phone}
@@ -461,7 +470,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">رقم الكارت (RFID)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('رقم الكارت (RFID)', 'RFID Card No.')}</label>
               <input
                 type="text"
                 value={form.card_number}
@@ -471,25 +480,25 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">صلاحية الجهاز</label>
+              <label className="block text-xs font-semibold mb-1">{tr('صلاحية الجهاز', 'Device Privilege')}</label>
               <select
                 value={form.privilege}
                 onChange={(e) => setForm({ ...form, privilege: Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               >
-                <option value={0}>موظف عادي</option>
-                <option value={14}>مدير / مشرف جهاز</option>
+                <option value={0}>{tr('موظف عادي', 'Normal User')}</option>
+                <option value={14}>{tr('مدير / مشرف جهاز', 'Device Admin')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الحالة</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الحالة', 'Status')}</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'inactive' })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               >
-                <option value="active">نشط</option>
-                <option value="inactive">موقوف</option>
+                <option value="active">{tr('نشط', 'Active')}</option>
+                <option value="inactive">{tr('موقوف', 'Inactive')}</option>
               </select>
             </div>
           </div>
@@ -500,13 +509,13 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               onClick={() => setModalOpen(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
             >
-              حفظ البيانات
+              {tr('حفظ البيانات', 'Save')}
             </button>
           </div>
         </form>
@@ -516,12 +525,12 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
       <Modal
         open={pushAllModal}
         onClose={() => setPushAllModal(false)}
-        title="رفع بيانات الموظفين إلى جهاز البصمة"
+        title={tr('رفع بيانات الموظفين إلى جهاز البصمة', 'Push Employees to Biometric Device')}
       >
         <div className="space-y-4 text-sm">
           {devices.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold mb-1">الجهاز المستهدف</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الجهاز المستهدف', 'Target Device')}</label>
               <select
                 value={targetDeviceId ?? ''}
                 onChange={(e) => setTargetDeviceId(Number(e.target.value))}
@@ -537,10 +546,12 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
           )}
 
           <div className="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 space-y-1.5 text-xs leading-relaxed">
-            <p className="font-bold">ماذا يحدث عند الرفع؟</p>
+            <p className="font-bold">{tr('ماذا يحدث عند الرفع؟', 'What happens when pushing?')}</p>
             <p>
-              سيتم إرسال جميع الموظفين النشطين ({employees.filter((e) => e.status === 'active').length} موظف) إلى جهاز البصمة المحدد.
-              الموظفون الموجودون بنفس الكود سيتم تحديث أسمائهم وصلاحياتهم مع <strong>الحفاظ التام على بصمات الأصابع المسجلة لهم</strong>.
+              {tr(
+                `سيتم إرسال جميع الموظفين النشطين (${employees.filter((e) => e.status === 'active').length} موظف) إلى جهاز البصمة المحدد. الموظفون الموجودون بنفس الكود سيتم تحديث أسمائهم وصلاحياتهم مع الحفاظ التام على بصمات الأصابع المسجلة لهم.`,
+                `All active employees (${employees.filter((e) => e.status === 'active').length}) will be synced to the selected device. Existing users keep all their enrolled fingerprints.`
+              )}
             </p>
           </div>
 
@@ -552,7 +563,11 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               className="mt-0.5"
             />
             <span>
-              <strong>جعل البرنامج هو المرجع الأساسي:</strong> حذف أي مستخدمين على جهاز البصمة غير موجودين في قائمة البرنامج الحالية. (اتركه غير محدد للدمج الآمن)
+              <strong>{tr('جعل البرنامج هو المرجع الأساسي:', 'Make app master source:')}</strong>{' '}
+              {tr(
+                'حذف أي مستخدمين على جهاز البصمة غير موجودين في قائمة البرنامج الحالية. (اتركه غير محدد للدمج الآمن)',
+                'Remove any users on the device not present in the app list. (Leave unchecked for safe merge)'
+              )}
             </span>
           </label>
 
@@ -562,7 +577,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               onClick={() => setPushAllModal(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="button"
@@ -570,7 +585,7 @@ export const Employees: React.FC<EmployeesProps> = ({ settings, refreshSignal, o
               disabled={pushingAll}
               className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
             >
-              {pushingAll ? 'جاري الرفع للجهاز...' : 'تأكيد الرفع إلى الجهاز'}
+              {pushingAll ? tr('جاري الرفع للجهاز...', 'Pushing...') : tr('تأكيد الرفع إلى الجهاز', 'Confirm Push')}
             </button>
           </div>
         </div>

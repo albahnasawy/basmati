@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api/client';
 import type { AppSettings, PageId, UpdateCheckResult } from './types';
+import { I18nProvider, useI18n } from './i18n';
 import { ToastProvider, useToast } from './components/Toast';
 import { Modal } from './components/Modal';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { TitleBar } from './components/TitleBar';
 import { SplashIntro } from './components/SplashIntro';
+import { LoginScreen } from './components/LoginScreen';
 import { Dashboard } from './pages/Dashboard';
 import { DeviceManager } from './pages/DeviceManager';
 import { Employees } from './pages/Employees';
@@ -35,6 +37,7 @@ const defaultSettings: AppSettings = {
 
 const MainShell: React.FC = () => {
   const { showToast } = useToast();
+  const { tr } = useI18n();
   const [activePage, setActivePage] = useState<PageId>('dashboard');
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('theme') === 'dark');
@@ -42,6 +45,7 @@ const MainShell: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
+  const [authenticatedUser, setAuthenticatedUser] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
@@ -93,9 +97,24 @@ const MainShell: React.FC = () => {
       triggerRefresh();
     } catch (err: unknown) {
       setDeviceConnected(false);
-      showToast(err instanceof Error ? err.message : 'تعذر السحب السريع من الأجهزة', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر السحب السريع من الأجهزة', 'Quick sync failed'), 'error');
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleLoginSuccess = (username: string, isDefaultPassword: boolean) => {
+    setAuthenticatedUser(username);
+    loadSettings();
+    triggerRefresh();
+    if (isDefaultPassword) {
+      showToast(
+        tr(
+          'مرحباً بك! يُنصح بتغيير كلمة المرور الافتراضية من الإعدادات',
+          'Welcome! We recommend changing the default password in Settings'
+        ),
+        'info'
+      );
     }
   };
 
@@ -103,6 +122,12 @@ const MainShell: React.FC = () => {
     <div className="h-screen overflow-hidden flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {showIntro && <SplashIntro onComplete={handleIntroComplete} />}
       <TitleBar companyName={settings.company_name} />
+      {!authenticatedUser ? (
+        <LoginScreen
+          companyName={settings.company_name}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      ) : (
       <div className="flex-1 min-h-0 flex">
         <Sidebar
           activePage={activePage}
@@ -121,6 +146,8 @@ const MainShell: React.FC = () => {
             syncing={syncing}
             updateInfo={updateInfo}
             onOpenUpdateModal={() => setUpdateModalOpen(true)}
+            username={authenticatedUser}
+            onLogout={() => setAuthenticatedUser(null)}
           />
 
           <main className="flex-1 p-6 overflow-y-auto">
@@ -173,18 +200,24 @@ const MainShell: React.FC = () => {
           </main>
         </div>
       </div>
+      )}
 
       {/* Remote Update Modal */}
       <Modal
         open={updateModalOpen && Boolean(updateInfo)}
         onClose={() => setUpdateModalOpen(false)}
-        title={updateInfo?.has_update ? `يتوفر تحديث جديد (v${updateInfo.latest_version})` : 'حالة التحديثات'}
+        title={
+          updateInfo?.has_update
+            ? tr(`يتوفر تحديث جديد (v${updateInfo.latest_version})`, `New Update Available (v${updateInfo.latest_version})`)
+            : tr('حالة التحديثات', 'Update Status')
+        }
       >
         {updateInfo && (
           <div className="space-y-4 text-sm">
             <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-1 text-xs">
               <p>
-                الإصدار الحالي: <strong className="tabular-nums">v{updateInfo.current_version}</strong> | أحدث إصدار:{' '}
+                {tr('الإصدار الحالي:', 'Current Version:')} <strong className="tabular-nums">v{updateInfo.current_version}</strong> |{' '}
+                {tr('أحدث إصدار:', 'Latest Version:')}{' '}
                 <strong className="tabular-nums text-teal-700 dark:text-teal-300">v{updateInfo.latest_version}</strong>
               </p>
               {updateInfo.release_name && <p className="font-bold text-slate-900 dark:text-white">{updateInfo.release_name}</p>}
@@ -200,7 +233,7 @@ const MainShell: React.FC = () => {
                 onClick={() => setUpdateModalOpen(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
               >
-                إغلاق
+                {tr('إغلاق', 'Close')}
               </button>
               <button
                 type="button"
@@ -214,7 +247,7 @@ const MainShell: React.FC = () => {
                 }}
                 className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
               >
-                تحميل التحديث الآن
+                {tr('تحميل التحديث الآن', 'Download Update Now')}
               </button>
             </div>
           </div>
@@ -226,9 +259,11 @@ const MainShell: React.FC = () => {
 
 export function App() {
   return (
-    <ToastProvider>
-      <MainShell />
-    </ToastProvider>
+    <I18nProvider>
+      <ToastProvider>
+        <MainShell />
+      </ToastProvider>
+    </I18nProvider>
   );
 }
 

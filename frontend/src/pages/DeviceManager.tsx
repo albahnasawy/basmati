@@ -30,6 +30,7 @@ import type {
 } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n';
 
 interface DeviceManagerProps {
   settings: AppSettings;
@@ -68,6 +69,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
   onDataChanged,
 }) => {
   const { showToast } = useToast();
+  const { tr } = useI18n();
 
   // Multi-device list & selected device
   const [devices, setDevices] = useState<DeviceRecord[]>([]);
@@ -174,8 +176,8 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       ...emptyDeviceForm,
       ip: prefill?.ip || '192.168.1.202',
       port: String(prefill?.port || 4370),
-      name: prefill?.name || `جهاز فرع ${devices.length + 1}`,
-      branch: `فرع ${devices.length + 1}`,
+      name: prefill?.name || tr(`جهاز فرع ${devices.length + 1}`, `Branch Device ${devices.length + 1}`),
+      branch: tr(`فرع ${devices.length + 1}`, `Branch ${devices.length + 1}`),
     });
     setDeviceModalOpen(true);
   };
@@ -184,7 +186,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     setDevForm({
       id: dev.id,
       name: dev.name,
-      branch: dev.branch || 'الفرع الرئيسي',
+      branch: dev.branch || tr('الفرع الرئيسي', 'Main Branch'),
       model: dev.model || 'ZKTeco',
       ip: dev.ip,
       port: String(dev.port),
@@ -203,7 +205,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       const saved = await api.saveDevice({
         id: devForm.id,
         name: devForm.name.trim(),
-        branch: devForm.branch.trim() || 'الفرع الرئيسي',
+        branch: devForm.branch.trim() || tr('الفرع الرئيسي', 'Main Branch'),
         model: devForm.model.trim() || 'ZKTeco',
         ip: devForm.ip.trim(),
         port: Number(devForm.port) || 4370,
@@ -214,26 +216,26 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
         is_default: devForm.is_default,
       });
       setDeviceModalOpen(false);
-      showToast('تم حفظ بيانات الجهاز بنجاح', 'success');
+      showToast(tr('تم حفظ بيانات الجهاز بنجاح', 'Device saved successfully'), 'success');
       await loadDevices(true);
       selectDevice(saved);
       const updatedSettings = await api.getSettings();
       onSettingsUpdated(updatedSettings);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل حفظ الجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل حفظ الجهاز', 'Failed to save device'), 'error');
     }
   };
 
   const handleDeleteDevice = async (dev: DeviceRecord) => {
-    if (!confirm(`هل تريد حذف الجهاز "${dev.name}"؟`)) return;
+    if (!confirm(tr(`هل تريد حذف الجهاز "${dev.name}"؟`, `Delete device "${dev.name}"?`))) return;
     try {
       await api.deleteDevice(dev.id);
-      showToast('تم حذف الجهاز', 'success');
+      showToast(tr('تم حذف الجهاز', 'Device deleted'), 'success');
       await loadDevices(false);
       const updatedSettings = await api.getSettings();
       onSettingsUpdated(updatedSettings);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'لا يمكن حذف الجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('لا يمكن حذف الجهاز', 'Cannot delete device'), 'error');
     }
   };
 
@@ -248,7 +250,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       onDataChanged();
       await loadDevices(true);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر السحب من الأجهزة', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر السحب من الأجهزة', 'Failed to sync devices'), 'error');
     } finally {
       setBusyAction(null);
     }
@@ -265,12 +267,21 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       setScannedSubnet(res.subnet);
       setDiscovered(res.devices);
       if (res.devices.length > 0) {
-        showToast(`تم العثور على ${res.devices.length} جهاز على الشبكة`, 'success');
+        showToast(
+          tr(`تم العثور على ${res.devices.length} جهاز على الشبكة`, `Found ${res.devices.length} device(s) on network`),
+          'success'
+        );
       } else {
-        showToast(`لم يُعثر على أجهزة مفتوحة على المنفذ ${port || 4370} في النطاق ${res.subnet}`, 'info');
+        showToast(
+          tr(
+            `لم يُعثر على أجهزة مفتوحة على المنفذ ${port || 4370} في النطاق ${res.subnet}`,
+            `No devices found on port ${port || 4370} in ${res.subnet}`
+          ),
+          'info'
+        );
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل البحث في الشبكة', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل البحث في الشبكة', 'Network discovery failed'), 'error');
     } finally {
       setScanning(false);
     }
@@ -285,10 +296,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       const info = await api.testDevice(conn);
       setDeviceInfo(info);
       onDeviceStatusChange(true);
-      showToast(`تم الاتصال بنجاح بالجهاز ${info.device_name} (${conn.ip})`, 'success');
+      showToast(
+        tr(`تم الاتصال بنجاح بالجهاز ${info.device_name} (${conn.ip})`, `Connected to ${info.device_name} (${conn.ip})`),
+        'success'
+      );
     } catch (err: unknown) {
       onDeviceStatusChange(false);
-      showToast(err instanceof Error ? err.message : 'تعذر الاتصال بالجهاز', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر الاتصال بالجهاز', 'Device connection failed'), 'error');
     } finally {
       setBusyAction(null);
     }
@@ -303,13 +317,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     try {
       await saveConnToSelectedDevice();
       const res = await fn();
-      showToast(res.message || 'تم تنفيذ العملية بنجاح', 'success');
+      showToast(res.message || tr('تم تنفيذ العملية بنجاح', 'Operation completed successfully'), 'success');
       if (refreshAfter) {
         onDataChanged();
         await loadDevices(true);
       }
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'حدث خطأ أثناء تنفيذ العملية', 'error');
+      showToast(err instanceof Error ? err.message : tr('حدث خطأ أثناء تنفيذ العملية', 'Operation failed'), 'error');
     } finally {
       setBusyAction(null);
     }
@@ -320,7 +334,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       sseRef.current?.close();
       sseRef.current = null;
       setLiveActive(false);
-      showToast('تم إيقاف المراقبة الحية', 'info');
+      showToast(tr('تم إيقاف المراقبة الحية', 'Live monitor stopped'), 'info');
       return;
     }
 
@@ -335,7 +349,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
     const es = new EventSource(`${API_BASE}/device/live?${qs.toString()}`);
     sseRef.current = es;
     setLiveActive(true);
-    showToast('بدأت المراقبة الحية للبصمات عبر الشبكة...', 'info');
+    showToast(tr('بدأت المراقبة الحية للبصمات عبر الشبكة...', 'Live fingerprint monitor started...'), 'info');
 
     es.onmessage = (ev) => {
       try {
@@ -353,9 +367,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       if (msgEvent.data) {
         try {
           const parsed = JSON.parse(msgEvent.data);
-          showToast(`خطأ في البث الحي: ${parsed.error}`, 'error');
+          showToast(tr(`خطأ في البث الحي: ${parsed.error}`, `Live stream error: ${parsed.error}`), 'error');
         } catch {
-          showToast('انقطع اتصال المراقبة الحية بالجهاز', 'error');
+          showToast(tr('انقطع اتصال المراقبة الحية بالجهاز', 'Live monitor connection lost'), 'error');
         }
       }
       es.close();
@@ -373,7 +387,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       showToast(res.message, 'success');
       onDataChanged();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل قراءة ملف attlog.dat', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل قراءة ملف attlog.dat', 'Failed to import attlog.dat'), 'error');
     } finally {
       setBusyAction(null);
       e.target.value = '';
@@ -389,7 +403,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       showToast(res.message, 'success');
       onDataChanged();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل استيراد ملف الموظفين', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل استيراد ملف الموظفين', 'Failed to import users file'), 'error');
     } finally {
       setBusyAction(null);
       e.target.value = '';
@@ -423,10 +437,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           <div>
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <Layers className="w-5 h-5 text-teal-600" />
-              <span>أجهزة البصمة والفروع المسجلة ({devices.length})</span>
+              <span>{tr(`أجهزة البصمة والفروع المسجلة (${devices.length})`, `Registered Devices & Branches (${devices.length})`)}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              يدعم النظام الربط بأكثر من جهاز بصمة ZKTeco في فروع أو أقسام مختلفة وسحبها جميعاً بضغطة واحدة.
+              {tr(
+                'يدعم النظام الربط بأكثر من جهاز بصمة ZKTeco في فروع أو أقسام مختلفة وسحبها جميعاً بضغطة واحدة.',
+                'Supports connecting multiple ZKTeco devices across branches/departments and syncing all with one click.'
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -436,14 +453,18 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>{busyAction === 'pull_all' ? 'جاري السحب من كل الأجهزة...' : 'سحب من جميع الأجهزة الآن'}</span>
+              <span>
+                {busyAction === 'pull_all'
+                  ? tr('جاري السحب من كل الأجهزة...', 'Syncing all devices...')
+                  : tr('سحب من جميع الأجهزة الآن', 'Pull All Devices Now')}
+              </span>
             </button>
             <button
               onClick={() => handleOpenAddDevice()}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>إضافة جهاز جديد</span>
+              <span>{tr('إضافة جهاز جديد', 'Add New Device')}</span>
             </button>
           </div>
         </div>
@@ -470,12 +491,12 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                       </h4>
                       {Boolean(dev.is_default) && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-                          افتراضي
+                          {tr('افتراضي', 'Default')}
                         </span>
                       )}
                       {!dev.is_active && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">
-                          موقوف
+                          {tr('موقوف', 'Disabled')}
                         </span>
                       )}
                     </div>
@@ -489,7 +510,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                   >
                     <button
                       onClick={() => handleOpenEditDevice(dev)}
-                      title="تعديل"
+                      title={tr('تعديل', 'Edit')}
                       className="p-1.5 rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-700 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -497,7 +518,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                     {devices.length > 1 && (
                       <button
                         onClick={() => handleDeleteDevice(dev)}
-                        title="حذف"
+                        title={tr('حذف', 'Delete')}
                         className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -511,7 +532,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                     {dev.ip}:{dev.port} ({dev.protocol.toUpperCase()})
                   </span>
                   <span className="text-[11px] text-slate-400 tabular-nums">
-                    {dev.last_sync ? `آخر سحب: ${dev.last_sync.slice(5, 16)}` : 'لم يُسحب بعد'}
+                    {dev.last_sync
+                      ? tr(`آخر سحب: ${dev.last_sync.slice(5, 16)}`, `Last: ${dev.last_sync.slice(5, 16)}`)
+                      : tr('لم يُسحب بعد', 'Never synced')}
                   </span>
                 </div>
               </div>
@@ -536,7 +559,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                   <div className="font-bold">{r.name}</div>
                   {r.ok ? (
                     <div className="tabular-nums">
-                      مسحوب: {r.pulled} | جديد: {r.inserted}
+                      {tr(`مسحوب: ${r.pulled} | جديد: ${r.inserted}`, `Pulled: ${r.pulled} | New: ${r.inserted}`)}
                     </div>
                   ) : (
                     <div className="truncate">{r.error}</div>
@@ -554,14 +577,23 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-extrabold text-base">
               <Wifi className="w-5 h-5" />
-              <span>البحث التلقائي وسحب البيانات عبر الواي فاي والشبكة المحلية (LAN)</span>
+              <span>
+                {tr(
+                  'البحث التلقائي وسحب البيانات عبر الواي فاي والشبكة المحلية (LAN)',
+                  'Auto Discovery & Sync over Wi-Fi / Local Network (LAN)'
+                )}
+              </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              لا تحتاج لتوصيل كابل باللابتوب! يكفي أن يكون جهاز البصمة موصلاً بكابل إيثرنت في الراوتر، واللابتوب متصلاً بنفس شبكة الواي فاي الخاصة بالراوتر. اضغط بحث وسيكتشف التطبيق جميع أجهزة البصمة المتاحة على الشبكة.
+              {tr(
+                'لا تحتاج لتوصيل كابل باللابتوب! يكفي أن يكون جهاز البصمة موصلاً بكابل إيثرنت في الراوتر، واللابتوب متصلاً بنفس شبكة الواي فاي الخاصة بالراوتر. اضغط بحث وسيكتشف التطبيق جميع أجهزة البصمة المتاحة على الشبكة.',
+                'No direct cable to your PC needed! Connect the biometric device to your router via Ethernet and join the same Wi-Fi/LAN. Click Scan to discover all available ZKTeco devices.'
+              )}
             </p>
             {localIp && (
               <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">
-                عنوان اللابتوب على الشبكة: <span className="tabular-nums">{localIp}</span> | النطاق المفحوص:{' '}
+                {tr('عنوان اللابتوب على الشبكة:', 'PC Network IP:')}{' '}
+                <span className="tabular-nums">{localIp}</span> | {tr('النطاق المفحوص:', 'Scanned Subnet:')}{' '}
                 <span className="tabular-nums">{scannedSubnet}</span>
               </p>
             )}
@@ -570,7 +602,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
-              placeholder="نطاق مخصص مثل 192.168.1 (اختياري)"
+              placeholder={tr('نطاق مخصص مثل 192.168.1 (اختياري)', 'Custom subnet e.g. 192.168.1 (optional)')}
               value={subnetInput}
               onChange={(e) => setSubnetInput(e.target.value)}
               dir="ltr"
@@ -582,7 +614,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
             >
               <Search className={`w-4 h-4 ${scanning ? 'animate-spin' : ''}`} />
-              <span>{scanning ? 'جاري فحص الشبكة...' : 'بحث في الشبكة الآن'}</span>
+              <span>{scanning ? tr('جاري فحص الشبكة...', 'Scanning Network...') : tr('بحث في الشبكة الآن', 'Scan Network Now')}</span>
             </button>
           </div>
         </div>
@@ -610,13 +642,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                     onClick={() => handleOpenAddDevice({ ip: dev.ip, port: dev.port, name: dev.device_name })}
                     className="px-2.5 py-1.5 rounded-lg border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-bold cursor-pointer"
                   >
-                    حفظ كجهاز
+                    {tr('حفظ كجهاز', 'Save Device')}
                   </button>
                   <button
                     onClick={() => handleTestConnection(dev.ip)}
                     className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
                   >
-                    اتصال
+                    {tr('اتصال', 'Connect')}
                   </button>
                 </div>
               </div>
@@ -629,13 +661,14 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            إعدادات الاتصال — {selectedDevice ? `${selectedDevice.name} (${selectedDevice.branch})` : 'جهاز البصمة'}
+            {tr('إعدادات الاتصال —', 'Connection Settings —')}{' '}
+            {selectedDevice ? `${selectedDevice.name} (${selectedDevice.branch})` : tr('جهاز البصمة', 'Biometric Device')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                عنوان IP للجهاز
+                {tr('عنوان IP للجهاز', 'Device IP Address')}
               </label>
               <input
                 type="text"
@@ -648,7 +681,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                المنفذ (Port)
+                {tr('المنفذ (Port)', 'Port')}
               </label>
               <input
                 type="number"
@@ -661,7 +694,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                مفتاح الاتصال (Comm Key)
+                {tr('مفتاح الاتصال (Comm Key)', 'Comm Key')}
               </label>
               <input
                 type="number"
@@ -674,14 +707,14 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                البروتوكول
+                {tr('البروتوكول', 'Protocol')}
               </label>
               <select
                 value={protocol}
                 onChange={(e) => setProtocol(e.target.value as 'tcp' | 'udp')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
               >
-                <option value="tcp">TCP (موصى به)</option>
+                <option value="tcp">{tr('TCP (موصى به)', 'TCP (Recommended)')}</option>
                 <option value="udp">UDP</option>
               </select>
             </div>
@@ -694,7 +727,12 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               onChange={(e) => setOmmitPing(e.target.checked)}
               className="rounded text-teal-600"
             />
-            <span>تخطي اختبار Ping قبل الاتصال (موصى به على Windows وعبر الواي فاي)</span>
+            <span>
+              {tr(
+                'تخطي اختبار Ping قبل الاتصال (موصى به على Windows وعبر الواي فاي)',
+                'Skip Ping check before connecting (Recommended on Windows & Wi-Fi)'
+              )}
+            </span>
           </label>
 
           <div className="flex flex-wrap gap-3 pt-2">
@@ -704,47 +742,49 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{busyAction === 'test' ? 'جاري الاختبار...' : 'حفظ واختبار الاتصال'}</span>
+              <span>{busyAction === 'test' ? tr('جاري الاختبار...', 'Testing...') : tr('حفظ واختبار الاتصال', 'Save & Test Connection')}</span>
             </button>
           </div>
         </div>
 
         {/* Device Details & Capacity */}
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">معلومات وسعة الجهاز</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            {tr('معلومات وسعة الجهاز', 'Device Info & Capacity')}
+          </h3>
           {deviceInfo ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <span className="text-slate-400 block">اسم الجهاز</span>
+                  <span className="text-slate-400 block">{tr('اسم الجهاز', 'Device Name')}</span>
                   <span className="font-bold text-slate-800 dark:text-white">{deviceInfo.device_name}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <span className="text-slate-400 block">الرقم التسلسلي</span>
+                  <span className="text-slate-400 block">{tr('الرقم التسلسلي', 'Serial Number')}</span>
                   <span className="tabular-nums font-bold text-slate-800 dark:text-white">{deviceInfo.serial_number}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <span className="text-slate-400 block">إصدار النظام</span>
+                  <span className="text-slate-400 block">{tr('إصدار النظام', 'Firmware')}</span>
                   <span className="tabular-nums font-bold text-slate-800 dark:text-white">{deviceInfo.firmware_version}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                  <span className="text-slate-400 block">وقت الجهاز الحالي</span>
+                  <span className="text-slate-400 block">{tr('وقت الجهاز الحالي', 'Device Time')}</span>
                   <span className="tabular-nums font-bold text-slate-800 dark:text-white" dir="ltr">
-                    {deviceInfo.device_time || 'غير متاح'}
+                    {deviceInfo.device_time || tr('غير متاح', 'N/A')}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-3 pt-1">
-                {renderCapacityBar('سعة الموظفين', deviceInfo.users_count, deviceInfo.users_cap)}
-                {renderCapacityBar('سعة البصمات', deviceInfo.fingers_count, deviceInfo.fingers_cap)}
-                {renderCapacityBar('سعة سجلات الحضور', deviceInfo.records_count, deviceInfo.records_cap)}
+                {renderCapacityBar(tr('سعة الموظفين', 'Users Capacity'), deviceInfo.users_count, deviceInfo.users_cap)}
+                {renderCapacityBar(tr('سعة البصمات', 'Fingerprints Capacity'), deviceInfo.fingers_count, deviceInfo.fingers_cap)}
+                {renderCapacityBar(tr('سعة سجلات الحضور', 'Logs Capacity'), deviceInfo.records_count, deviceInfo.records_cap)}
               </div>
             </div>
           ) : (
-            <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-sm gap-2">
+            <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-sm gap-2 text-center">
               <HardDrive className="w-10 h-10 opacity-40" />
-              <p>اضغط &quot;حفظ واختبار الاتصال&quot; لعرض حالة وسعة جهاز البصمة</p>
+              <p>{tr('اضغط "حفظ واختبار الاتصال" لعرض حالة وسعة جهاز البصمة', 'Click "Save & Test Connection" to view device status & capacity')}</p>
             </div>
           )}
         </div>
@@ -753,7 +793,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       {/* Operations Grid */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
         <h3 className="text-base font-bold text-slate-900 dark:text-white">
-          عمليات التحكم والمزامنة مع الجهاز المحدد ({ip})
+          {tr(`عمليات التحكم والمزامنة مع الجهاز المحدد (${ip})`, `Control & Sync Operations (${ip})`)}
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <button
@@ -762,7 +802,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <Download className="w-5 h-5" />
-            <span>{busyAction === 'pull_att' ? 'جاري السحب...' : 'سحب سجلات الحضور'}</span>
+            <span>{busyAction === 'pull_att' ? tr('جاري السحب...', 'Pulling...') : tr('سحب سجلات الحضور', 'Pull Attendance Logs')}</span>
           </button>
 
           <button
@@ -771,7 +811,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <Users className="w-5 h-5" />
-            <span>{busyAction === 'pull_users' ? 'جاري السحب...' : 'سحب الموظفين والبصمات'}</span>
+            <span>{busyAction === 'pull_users' ? tr('جاري السحب...', 'Pulling...') : tr('سحب الموظفين والبصمات', 'Pull Users & Fingers')}</span>
           </button>
 
           <button
@@ -780,7 +820,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <Clock className="w-5 h-5" />
-            <span>مزامنة وقت الجهاز</span>
+            <span>{tr('مزامنة وقت الجهاز', 'Sync Device Time')}</span>
           </button>
 
           <button
@@ -789,7 +829,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-950/70 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <Volume2 className="w-5 h-5" />
-            <span>اختبار الصوت</span>
+            <span>{tr('اختبار الصوت', 'Test Voice')}</span>
           </button>
 
           <button
@@ -798,7 +838,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <RotateCcw className="w-5 h-5" />
-            <span>إعادة تشغيل الجهاز</span>
+            <span>{tr('إعادة تشغيل الجهاز', 'Restart Device')}</span>
           </button>
 
           <button
@@ -807,7 +847,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold text-xs cursor-pointer transition-colors"
           >
             <Trash2 className="w-5 h-5" />
-            <span>مسح سجلات الجهاز</span>
+            <span>{tr('مسح سجلات الجهاز', 'Clear Device Logs')}</span>
           </button>
         </div>
 
@@ -818,7 +858,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
           >
             <Power className="w-3.5 h-3.5" />
-            <span>إيقاف تشغيل الجهاز عن بُعد</span>
+            <span>{tr('إيقاف تشغيل الجهاز عن بُعد', 'Power Off Device Remotely')}</span>
           </button>
         </div>
       </div>
@@ -830,9 +870,11 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Radio className={`w-4 h-4 ${liveActive ? 'text-emerald-500 animate-pulse' : 'text-slate-400'}`} />
-                <span>المراقبة الحية للبصمات (Real-Time)</span>
+                <span>{tr('المراقبة الحية للبصمات (Real-Time)', 'Real-Time Live Monitor')}</span>
               </h3>
-              <p className="text-xs text-slate-400">تظهر البصمة فور تسجيلها على الجهاز وتُحفظ تلقائياً</p>
+              <p className="text-xs text-slate-400">
+                {tr('تظهر البصمة فور تسجيلها على الجهاز وتُحفظ تلقائياً', 'Punches appear instantly and save automatically')}
+              </p>
             </div>
             <button
               onClick={toggleLiveCapture}
@@ -841,14 +883,16 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               }`}
             >
               {liveActive ? <Square className="w-3.5 h-3.5" /> : <Radio className="w-3.5 h-3.5" />}
-              <span>{liveActive ? 'إيقاف البث' : 'بدء المراقبة الحية'}</span>
+              <span>{liveActive ? tr('إيقاف البث', 'Stop Stream') : tr('بدء المراقبة الحية', 'Start Live Monitor')}</span>
             </button>
           </div>
 
           <div className="h-52 overflow-y-auto rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 space-y-2">
             {liveEvents.length === 0 ? (
               <p className="text-center text-xs text-slate-400 py-16">
-                {liveActive ? 'في انتظار تسجيل بصمة على الجهاز...' : 'اضغط "بدء المراقبة الحية" للاستماع لبصمات الموظفين لحظياً'}
+                {liveActive
+                  ? tr('في انتظار تسجيل بصمة على الجهاز...', 'Waiting for a punch on the device...')
+                  : tr('اضغط "بدء المراقبة الحية" للاستماع لبصمات الموظفين لحظياً', 'Click "Start Live Monitor" to listen for punches in real time')}
               </p>
             ) : (
               liveEvents.map((ev, i) => (
@@ -858,7 +902,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                 >
                   <div>
                     <span className="font-bold text-slate-900 dark:text-white">
-                      {ev.employee_name || `موظف ${ev.employee_code}`}
+                      {ev.employee_name || tr(`موظف ${ev.employee_code}`, `Employee ${ev.employee_code}`)}
                     </span>
                     <span className="mx-2 text-slate-400 tabular-nums">#{ev.employee_code}</span>
                   </div>
@@ -876,10 +920,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Upload className="w-4 h-4 text-teal-600" />
-              <span>استيراد ملفات فلاشة USB الاحتياطية</span>
+              <span>{tr('استيراد ملفات فلاشة USB الاحتياطية', 'Import USB Flash Backup Files')}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              في حال عدم توفر الشبكة، اسحب البيانات من الجهاز إلى فلاشة USB ثم ارفع الملفات هنا.
+              {tr(
+                'في حال عدم توفر الشبكة، اسحب البيانات من الجهاز إلى فلاشة USB ثم ارفع الملفات هنا.',
+                'If network is unavailable, export data from the device to a USB drive and upload here.'
+              )}
             </p>
           </div>
 
@@ -897,7 +944,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               className="flex flex-col items-center justify-center gap-2 p-6 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-950/20 transition-colors cursor-pointer"
             >
               <Upload className="w-6 h-6 text-teal-600" />
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">استيراد سجلات البصمة</span>
+              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                {tr('استيراد سجلات البصمة', 'Import Attendance Logs')}
+              </span>
               <span className="text-xs text-slate-400 tabular-nums">attlog.dat / .txt</span>
             </button>
 
@@ -914,7 +963,9 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               className="flex flex-col items-center justify-center gap-2 p-6 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-colors cursor-pointer"
             >
               <Users className="w-6 h-6 text-blue-600" />
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">استيراد الموظفين</span>
+              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                {tr('استيراد الموظفين', 'Import Users')}
+              </span>
               <span className="text-xs text-slate-400 tabular-nums">user.dat / CSV</span>
             </button>
           </div>
@@ -925,33 +976,33 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       <Modal
         open={deviceModalOpen}
         onClose={() => setDeviceModalOpen(false)}
-        title={devForm.id ? 'تعديل بيانات جهاز البصمة' : 'إضافة جهاز بصمة جديد'}
+        title={devForm.id ? tr('تعديل بيانات جهاز البصمة', 'Edit Biometric Device') : tr('إضافة جهاز بصمة جديد', 'Add New Biometric Device')}
       >
         <form onSubmit={handleSaveDeviceModal} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">اسم الجهاز *</label>
+              <label className="block text-xs font-semibold mb-1">{tr('اسم الجهاز *', 'Device Name *')}</label>
               <input
                 required
                 type="text"
                 value={devForm.name}
                 onChange={(e) => setDevForm({ ...devForm, name: e.target.value })}
-                placeholder="مثال: جهاز البوابة الرئيسية"
+                placeholder={tr('مثال: جهاز البوابة الرئيسية', 'e.g. Main Gate Device')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الفرع / الموقع</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الفرع / الموقع', 'Branch / Location')}</label>
               <input
                 type="text"
                 value={devForm.branch}
                 onChange={(e) => setDevForm({ ...devForm, branch: e.target.value })}
-                placeholder="مثال: فرع القاهرة"
+                placeholder={tr('مثال: فرع القاهرة', 'e.g. Cairo Branch')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">الطراز / الموديل</label>
+              <label className="block text-xs font-semibold mb-1">{tr('الطراز / الموديل', 'Device Model')}</label>
               <input
                 type="text"
                 value={devForm.model}
@@ -961,7 +1012,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">عنوان IP *</label>
+              <label className="block text-xs font-semibold mb-1">{tr('عنوان IP *', 'IP Address *')}</label>
               <input
                 required
                 type="text"
@@ -972,7 +1023,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">المنفذ (Port)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('المنفذ (Port)', 'Port')}</label>
               <input
                 type="number"
                 value={devForm.port}
@@ -982,7 +1033,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">مفتاح الاتصال (Comm Key)</label>
+              <label className="block text-xs font-semibold mb-1">{tr('مفتاح الاتصال (Comm Key)', 'Comm Key')}</label>
               <input
                 type="number"
                 value={devForm.password}
@@ -992,7 +1043,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">البروتوكول</label>
+              <label className="block text-xs font-semibold mb-1">{tr('البروتوكول', 'Protocol')}</label>
               <select
                 value={devForm.protocol}
                 onChange={(e) => setDevForm({ ...devForm, protocol: e.target.value as 'tcp' | 'udp' })}
@@ -1011,7 +1062,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                 checked={devForm.ommit_ping}
                 onChange={(e) => setDevForm({ ...devForm, ommit_ping: e.target.checked })}
               />
-              <span>تخطي اختبار Ping قبل الاتصال</span>
+              <span>{tr('تخطي اختبار Ping قبل الاتصال', 'Skip Ping check before connecting')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -1019,7 +1070,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                 checked={devForm.is_active}
                 onChange={(e) => setDevForm({ ...devForm, is_active: e.target.checked })}
               />
-              <span>جهاز نشط (يُشمل عند السحب من جميع الأجهزة)</span>
+              <span>{tr('جهاز نشط (يُشمل عند السحب من جميع الأجهزة)', 'Active device (included in Pull All)')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -1027,7 +1078,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
                 checked={devForm.is_default}
                 onChange={(e) => setDevForm({ ...devForm, is_default: e.target.checked })}
               />
-              <span>تعيين كجهاز افتراضي</span>
+              <span>{tr('تعيين كجهاز افتراضي', 'Set as default device')}</span>
             </label>
           </div>
 
@@ -1037,13 +1088,13 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               onClick={() => setDeviceModalOpen(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
             >
-              حفظ الجهاز
+              {tr('حفظ الجهاز', 'Save Device')}
             </button>
           </div>
         </form>
@@ -1053,13 +1104,16 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
       <Modal
         open={confirmClearModal}
         onClose={() => setConfirmClearModal(false)}
-        title="تأكيد مسح سجلات الحضور من الجهاز"
+        title={tr('تأكيد مسح سجلات الحضور من الجهاز', 'Confirm Clear Device Attendance Logs')}
       >
         <div className="space-y-4">
           <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 text-sm">
             <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
             <p>
-              تحذير: سيؤدي هذا الإجراء إلى مسح جميع سجلات البصمة المخزنة في ذاكرة الجهاز ({ip}) نهائياً. تأكد من سحب السجلات إلى البرنامج أولاً!
+              {tr(
+                `تحذير: سيؤدي هذا الإجراء إلى مسح جميع سجلات البصمة المخزنة في ذاكرة الجهاز (${ip}) نهائياً. تأكد من سحب السجلات إلى البرنامج أولاً!`,
+                `Warning: This will permanently erase all attendance logs stored in device (${ip}) memory. Pull logs to the app first!`
+              )}
             </p>
           </div>
           <div className="flex justify-end gap-3">
@@ -1067,7 +1121,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               onClick={() => setConfirmClearModal(false)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               onClick={() => {
@@ -1076,7 +1130,7 @@ export const DeviceManager: React.FC<DeviceManagerProps> = ({
               }}
               className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
             >
-              تأكيد المسح النهائي
+              {tr('تأكيد المسح النهائي', 'Confirm Permanent Clear')}
             </button>
           </div>
         </div>

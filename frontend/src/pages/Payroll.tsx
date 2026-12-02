@@ -5,12 +5,14 @@ import type { AppSettings, PayrollResponse, PayrollRow } from '../types';
 import { Modal } from '../components/Modal';
 import { PrintReportWrapper } from '../components/PrintReportWrapper';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n';
 
 export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }> = ({
   settings,
   refreshSignal,
 }) => {
   const { showToast } = useToast();
+  const { tr } = useI18n();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -33,7 +35,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
       const res = await api.getPayroll({ year, month, department });
       setData(res);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر حساب الرواتب', 'error');
+      showToast(err instanceof Error ? err.message : tr('تعذر حساب الرواتب', 'Failed to calculate payroll'), 'error');
     }
   };
 
@@ -60,17 +62,17 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
         deduction: Number(deduction) || 0,
         note,
       });
-      showToast('تم حفظ المكافأة/الخصم بنجاح', 'success');
+      showToast(tr('تم حفظ المكافأة/الخصم بنجاح', 'Adjustment saved successfully'), 'success');
       setAdjRow(null);
       load();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'فشل الحفظ', 'error');
+      showToast(err instanceof Error ? err.message : tr('فشل الحفظ', 'Failed to save'), 'error');
     }
   };
 
   const handleExportPDF = async () => {
     const ok = await exportReportPDF(`payroll_${year}_${month}.pdf`, true);
-    if (ok) showToast('تم تجهيز ملف PDF بنجاح', 'success');
+    if (ok) showToast(tr('تم تجهيز ملف PDF بنجاح', 'PDF exported successfully'), 'success');
   };
 
   const cur = data?.currency || settings.currency;
@@ -87,7 +89,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>
-                شهر {m}
+                {tr(`شهر ${m}`, `Month ${m}`)}
               </option>
             ))}
           </select>
@@ -102,7 +104,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
             onChange={(e) => setDepartment(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
           >
-            <option value="الكل">كل الأقسام</option>
+            <option value="الكل">{tr('كل الأقسام', 'All Departments')}</option>
             {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -118,14 +120,14 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>تصدير Excel</span>
+            <span>{tr('تصدير Excel', 'Export Excel')}</span>
           </a>
           <button
             onClick={handleExportPDF}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold cursor-pointer"
           >
             <Printer className="w-4 h-4" />
-            <span>تصدير PDF</span>
+            <span>{tr('تصدير PDF', 'Export PDF')}</span>
           </button>
         </div>
       </div>
@@ -134,24 +136,27 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
       <PrintReportWrapper
         companyName={settings.company_name}
         companyAddress={settings.company_address}
-        title={`مسير الرواتب والخصومات — ${month}/${year}`}
-        subtitle={`العملة: ${cur} | أيام الشهر: ${data?.settings.work_days_per_month || 30} | معامل الإضافي: ×${data?.settings.overtime_multiplier || 1.5}`}
+        title={tr(`مسير الرواتب والخصومات — ${month}/${year}`, `Payroll & Deductions Sheet — ${month}/${year}`)}
+        subtitle={tr(
+          `العملة: ${cur} | أيام الشهر: ${data?.settings.work_days_per_month || 30} | معامل الإضافي: ×${data?.settings.overtime_multiplier || 1.5}`,
+          `Currency: ${cur} | Work Days: ${data?.settings.work_days_per_month || 30} | Overtime Multiplier: ×${data?.settings.overtime_multiplier || 1.5}`
+        )}
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-right">
+          <table className="w-full text-xs text-start">
             <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2.5 px-3">الكود</th>
-                <th className="py-2.5 px-3">الموظف</th>
-                <th className="py-2.5 px-3">الأساسي</th>
-                <th className="py-2.5 px-3">حضور/غياب</th>
-                <th className="py-2.5 px-3">خصم الغياب</th>
-                <th className="py-2.5 px-3">خصم التأخير</th>
-                <th className="py-2.5 px-3">بدل إضافي</th>
-                <th className="py-2.5 px-3">مكافأة</th>
-                <th className="py-2.5 px-3">خصم يدوي</th>
-                <th className="py-2.5 px-3">الصافي ({cur})</th>
-                <th className="no-print py-2.5 px-3 text-center">تعديل</th>
+                <th className="py-2.5 px-3">{tr('الكود', 'Code')}</th>
+                <th className="py-2.5 px-3">{tr('الموظف', 'Employee')}</th>
+                <th className="py-2.5 px-3">{tr('الأساسي', 'Base Salary')}</th>
+                <th className="py-2.5 px-3">{tr('حضور/غياب', 'Present/Absent')}</th>
+                <th className="py-2.5 px-3">{tr('خصم الغياب', 'Absence Ded.')}</th>
+                <th className="py-2.5 px-3">{tr('خصم التأخير', 'Late Ded.')}</th>
+                <th className="py-2.5 px-3">{tr('بدل إضافي', 'Overtime Pay')}</th>
+                <th className="py-2.5 px-3">{tr('مكافأة', 'Bonus')}</th>
+                <th className="py-2.5 px-3">{tr('خصم يدوي', 'Manual Ded.')}</th>
+                <th className="py-2.5 px-3">{tr(`الصافي (${cur})`, `Net (${cur})`)}</th>
+                <th className="no-print py-2.5 px-3 text-center">{tr('تعديل', 'Edit')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -185,7 +190,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
                     <button
                       onClick={() => openAdj(r)}
                       className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                      title="إضافة مكافأة أو خصم"
+                      title={tr('إضافة مكافأة أو خصم', 'Add bonus or deduction')}
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -197,12 +202,12 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
               <tfoot className="bg-teal-50 dark:bg-teal-950/40 font-extrabold">
                 <tr>
                   <td colSpan={2} className="py-3 px-3">
-                    الإجمالي ({data.rows.length} موظف)
+                    {tr(`الإجمالي (${data.rows.length} موظف)`, `Total (${data.rows.length} employees)`)}
                   </td>
                   <td className="py-3 px-3 tabular-nums">{formatNum(data.totals.total_base_salary)}</td>
                   <td></td>
                   <td colSpan={2} className="py-3 px-3 tabular-nums text-rose-700 dark:text-rose-300">
-                    إجمالي الخصومات: {formatNum(data.totals.total_deductions)}
+                    {tr('إجمالي الخصومات:', 'Total Deductions:')} {formatNum(data.totals.total_deductions)}
                   </td>
                   <td className="py-3 px-3 tabular-nums text-emerald-700 dark:text-emerald-300">
                     {formatNum(data.totals.total_overtime_pay)}
@@ -226,12 +231,12 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
       <Modal
         open={Boolean(adjRow)}
         onClose={() => setAdjRow(null)}
-        title={`تعديل مالي — ${adjRow?.employee_name || ''}`}
+        title={tr(`تعديل مالي — ${adjRow?.employee_name || ''}`, `Payroll Adjustment — ${adjRow?.employee_name || ''}`)}
       >
         <form onSubmit={handleSaveAdj} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">مكافأة / حافز ({cur})</label>
+              <label className="block text-xs font-semibold mb-1">{tr(`مكافأة / حافز (${cur})`, `Bonus (${cur})`)}</label>
               <input
                 type="number"
                 min="0"
@@ -243,7 +248,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">خصم / جزاء إضافي ({cur})</label>
+              <label className="block text-xs font-semibold mb-1">{tr(`خصم / جزاء إضافي (${cur})`, `Manual Deduction (${cur})`)}</label>
               <input
                 type="number"
                 min="0"
@@ -256,7 +261,7 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">البيان / الملاحظة</label>
+            <label className="block text-xs font-semibold mb-1">{tr('البيان / الملاحظة', 'Description / Note')}</label>
             <input
               type="text"
               value={note}
@@ -270,13 +275,13 @@ export const Payroll: React.FC<{ settings: AppSettings; refreshSignal: number }>
               onClick={() => setAdjRow(null)}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold cursor-pointer"
             >
-              إلغاء
+              {tr('إلغاء', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold cursor-pointer"
             >
-              حفظ التعديل
+              {tr('حفظ التعديل', 'Save Adjustment')}
             </button>
           </div>
         </form>

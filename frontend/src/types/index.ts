@@ -10,10 +10,13 @@ export type PageId =
   | 'guide'
   | 'settings';
 
+export type AppLanguage = 'ar' | 'en';
+
 export interface AppSettings {
   company_name: string;
   company_address: string;
   currency: string;
+  app_language?: AppLanguage;
   device_ip: string;
   device_port: number;
   device_password: number;
@@ -296,6 +299,13 @@ export interface UpdateCheckResult {
   download_url: string;
   checked_at: string;
   message: string;
+}
+
+export interface AuthStatus {
+  username: string;
+  role: string;
+  is_default_password: boolean;
+  updated_at?: string;
 }
 
 declare global {
