@@ -19,7 +19,7 @@ import { Footer } from './components/Footer';
 
 export function App() {
   const [lang, setLang] = useState<Lang>('ar');
-  const [darkMode, setDarkMode] = useState<boolean>(true);
+  const [darkMode, setDarkMode] = useState<boolean>(false);
   const prefersReducedMotion = useReducedMotion();
 
   const tr = (ar: string, en: string) => (lang === 'ar' ? ar : en);
@@ -37,10 +37,12 @@ export function App() {
   useEffect(() => {
     const html = document.documentElement;
     if (darkMode) {
+      html.classList.remove('light');
       html.classList.add('dark');
       html.setAttribute('data-theme', 'dark');
     } else {
       html.classList.remove('dark');
+      html.classList.add('light');
       html.setAttribute('data-theme', 'light');
     }
   }, [darkMode]);
