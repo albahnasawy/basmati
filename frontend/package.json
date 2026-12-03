@@ -16,13 +16,15 @@
     "build": "tsc -b && vite build",
     "electron": "electron .",
     "electron:dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
-    "dist": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis",
+    "dist:msix": "npm run build && electron-builder --win appx"
   },
   "build": {
     "appId": "com.rightadvisor.basmatipro",
     "productName": "Basmati Pro",
     "copyright": "Copyright © 2026 Right Advisor - Ahmed Al-Bahnasawy",
     "directories": {
+      "buildResources": "build",
       "output": "../release"
     },
     "files": [
@@ -48,6 +50,20 @@
       ],
       "icon": "electron/icon.ico",
       "artifactName": "Basmati-Pro-Setup-${version}.exe"
+    },
+    "appx": {
+      "applicationId": "BasmatiPro",
+      "identityName": "RightAdvisor.BasmatiPro",
+      "publisher": "CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID",
+      "publisherDisplayName": "Ahmed Al-Bahnasawy- Right Advisor",
+      "displayName": "Basmati Pro",
+      "backgroundColor": "#0F172A",
+      "artifactName": "Basmati-Pro-${version}.appx",
+      "languages": [
+        "ar-EG",
+        "en-US"
+      ],
+      "showNameOnTiles": true
     },
     "nsis": {
       "oneClick": false,
