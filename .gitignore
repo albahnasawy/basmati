@@ -9,9 +9,12 @@ backend/*.spec
 *.pyc
 *.pyo
 
-# Node / Electron / Frontend
+# Node / Electron / Frontend / Landing
 frontend/node_modules/
 frontend/dist/
+landing/node_modules/
+landing/dist/
+.vercel/
 release/
 *.tsbuildinfo
 

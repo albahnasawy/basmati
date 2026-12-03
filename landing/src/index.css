@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─── Basmati Pro Semantic OKLCH Theme Tokens (HeroUI v3 Override) ─────────── */
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
+
+  --surface: #ffffff;
+  --surface-foreground: #0f172a;
+  --surface-secondary: #f1f5f9;
+  --surface-secondary-foreground: #1e293b;
+  --surface-tertiary: #e2e8f0;
+  --surface-tertiary-foreground: #334155;
+
+  --overlay: #ffffff;
+  --overlay-foreground: #0f172a;
+
+  --muted: #475569;
+  --default: #e2e8f0;
+  --default-foreground: #0f172a;
+
+  /* Signature Basmati Pro Biometric Teal-Emerald */
+  --accent: oklch(0.58 0.13 176);
+  --accent-foreground: #ffffff;
+  --success: oklch(0.62 0.16 158);
+  --success-foreground: #ffffff;
+  --warning: oklch(0.75 0.16 74);
+  --warning-foreground: #0f172a;
+  --danger: oklch(0.58 0.21 16);
+  --danger-foreground: #ffffff;
+
+  --border: rgba(15, 23, 42, 0.1);
+  --separator: rgba(15, 23, 42, 0.08);
+  --focus: oklch(0.58 0.13 176);
+  --radius: 0.75rem;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #020617;
+  --foreground: #f8fafc;
+
+  --surface: #0f172a;
+  --surface-foreground: #f8fafc;
+  --surface-secondary: #1e293b;
+  --surface-secondary-foreground: #e2e8f0;
+  --surface-tertiary: #293548;
+  --surface-tertiary-foreground: #cbd5e1;
+
+  --overlay: #0f172a;
+  --overlay-foreground: #f8fafc;
+
+  --muted: #94a3b8;
+  --default: #1e293b;
+  --default-foreground: #f1f5f9;
+
+  /* Signature Basmati Pro Biometric Teal-Emerald (high luminance for dark console) */
+  --accent: oklch(0.70 0.14 174);
+  --accent-foreground: #022c22;
+  --success: oklch(0.70 0.17 160);
+  --success-foreground: #022c22;
+  --warning: oklch(0.79 0.16 76);
+  --warning-foreground: #0f172a;
+  --danger: oklch(0.64 0.21 18);
+  --danger-foreground: #ffffff;
+
+  --border: rgba(148, 163, 184, 0.16);
+  --separator: rgba(148, 163, 184, 0.12);
+  --focus: oklch(0.70 0.14 174);
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+
+  html {
+    scroll-behavior: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    overflow-x: clip;
+    caret-color: #14b8a6;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom themed scrollbars matching Basmati Pro */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(20, 184, 166, 0.32);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 184, 166, 0.55);
+  }
+
+  :focus-visible {
+    outline: 2px solid #14b8a6;
+    outline-offset: 2px;
+  }
+}
+
+/* ─── Biometric Scanner & Telemetry Keyframes (from Basmati Pro SplashIntro) ─ */
+@keyframes bio-scan {
+  0% {
+    top: 8%;
+    opacity: 0.25;
+  }
+  50% {
+    top: 86%;
+    opacity: 1;
+  }
+  100% {
+    top: 8%;
+    opacity: 0.25;
+  }
+}
+
+@keyframes bio-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes signal-flow {
+  0% {
+    stroke-dashoffset: 120;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-bio-scan {
+  animation: bio-scan 1.7s ease-in-out infinite;
+}
+
+.animate-bio-ring {
+  animation: bio-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-signal-flow {
+  stroke-dasharray: 10 8;
+  animation: signal-flow 2.8s linear infinite;
+}
+
+/* Subtle architectural grid background */
+.biometric-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(20, 184, 166, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 184, 166, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bio-scan,
+  .animate-bio-ring,
+  .animate-signal-flow {
+    animation: none !important;
+  }
+}
