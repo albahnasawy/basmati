@@ -18,10 +18,11 @@
   "supportEmail": "eng.a.elbahnassawy@gmail.com",
   "supportPhone": "+201000823808",
   "publisherUrl": "https://rightadvisorgroup.com/studio",
+  "websiteUrl": "https://basmati-pro.vercel.app/",
   "legalPages": {
-    "privacy": "/privacy.html",
-    "terms": "/terms.html",
-    "support": "/support.html",
-    "microsoftDomainVerification": "/.well-known/microsoft-identity-association.json"
+    "privacy": "https://basmati-pro.vercel.app/privacy",
+    "terms": "https://basmati-pro.vercel.app/terms",
+    "support": "https://basmati-pro.vercel.app/support",
+    "microsoftDomainVerification": "https://basmati-pro.vercel.app/.well-known/microsoft-identity-association.json"
   }
 }

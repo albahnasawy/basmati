@@ -9,10 +9,10 @@ Deploy the `landing/` project to Vercel (e.g. `https://basmati.rightadvisorgroup
 
 | Partner Center Field | Website URL Path | Source File |
 | :--- | :--- | :--- |
-| **Website / Product URL** | `https://<your-domain>/` | `landing/index.html` |
-| **Privacy Policy URL** *(Mandatory)* | `https://<your-domain>/privacy` (or `/privacy.html`) | `landing/public/privacy.html` |
-| **Terms of Use / EULA URL** | `https://<your-domain>/terms` (or `/terms.html`) | `landing/public/terms.html` |
-| **Support Contact / URL** *(Mandatory)* | `https://<your-domain>/support` (or `/support.html`) | `landing/public/support.html` |
+| **Website / Product URL** | `https://basmati-pro.vercel.app/` | `landing/index.html` |
+| **Privacy Policy URL** *(Mandatory)* | `https://basmati-pro.vercel.app/privacy` | `landing/public/privacy.html` |
+| **Terms of Use / EULA URL** | `https://basmati-pro.vercel.app/terms` | `landing/public/terms.html` |
+| **Support Contact / URL** *(Mandatory)* | `https://basmati-pro.vercel.app/support` | `landing/public/support.html` |
 
 ### Domain / Publisher Verification (Optional — for Entra ID / App Association)
 If Microsoft Partner Center or Entra ID asks you to verify website ownership via `.well-known`:
