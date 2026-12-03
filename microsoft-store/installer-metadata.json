@@ -1,0 +1,27 @@
+{
+  "productName": "Basmati Pro",
+  "arabicName": "بصمتي Pro",
+  "appId": "com.rightadvisor.basmatipro",
+  "identityName": "RightAdvisor.BasmatiPro",
+  "publisherDisplayName": "Right Advisor - Ahmed Al-Bahnasawy",
+  "version": "1.2.0",
+  "releaseDate": "2026-12-02",
+  "architecture": "x64",
+  "installerType": "nullsoft",
+  "installerFile": "Basmati-Pro-Setup-1.2.0.exe",
+  "installerUrl": "https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe",
+  "installerSizeBytes": 115329158,
+  "installerSha256": "94EFFBF69F58B9B319A02C4AE6E5CD08FCE3BAEDD7DFF2176DE412BAF99FC4FB",
+  "silentInstallSwitch": "/S",
+  "supportedLanguages": ["ar-EG", "en-US"],
+  "minimumOSVersion": "10.0.18362.0",
+  "supportEmail": "eng.a.elbahnassawy@gmail.com",
+  "supportPhone": "+201000823808",
+  "publisherUrl": "https://rightadvisorgroup.com/studio",
+  "legalPages": {
+    "privacy": "/privacy.html",
+    "terms": "/terms.html",
+    "support": "/support.html",
+    "microsoftDomainVerification": "/.well-known/microsoft-identity-association.json"
+  }
+}

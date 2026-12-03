@@ -1,27 +1,28 @@
-# Microsoft Store Submission & Licensing Guide — Basmati Pro
+# Microsoft Store & Website Licensing Pack — Basmati Pro
 
-This repository is prepared for publishing **Basmati Pro** on **Microsoft Partner Center (Microsoft Store)** as either a **Win32 Desktop App (EXE/Installer)** or a packaged **MSIX / AppX** package.
+This repository contains the complete submission and compliance pack for publishing **Basmati Pro (بصمتي Pro)** and linking its official website on **Microsoft Partner Center**.
 
-## Files Included for Microsoft Store Compliance
-- `LICENSE.txt` — Proprietary commercial license (`Copyright © 2026 Right Advisor - Ahmed Al-Bahnasawy`).
-- `PRIVACY.md` — Bilingual Privacy Policy (required by Microsoft Partner Center even for offline apps).
-- `assets/logo.png` & `frontend/electron/icon.ico` — Application branding & icons.
-- `frontend/package.json` — Configured with `appId: com.rightadvisor.basmatipro`, `productName: Basmati Pro`, `copyright`, `author`, and `build.appx` metadata (`ar-EG`, `en-US`).
+## Included Files
 
-## Option A: Publish Win32 Installer Directly (Fastest)
-1. Register/Sign in to **Microsoft Partner Center** -> Windows & Xbox -> Apps and games -> **New product**.
-2. Choose **Desktop app (Win32)** / **EXE or MSI** submission.
-3. Upload or link the release installer: `Basmati-Pro-Setup-1.2.0.exe` (hosted on GitHub Releases or your HTTPS server).
-4. Paste the Privacy Policy URL: `https://github.com/albahnasawy/basmati/blob/main/PRIVACY.md` (when repo is public) or host `PRIVACY.md` on `rightadvisorgroup.com`.
+### 1. Partner Center Submission Pack (`microsoft-store/`)
+- `microsoft-store/CERTIFICATION_CHECKLIST.md` — Step-by-step Partner Center form guide (Properties, IARC Age Ratings, Win32 EXE & MSIX packages, and mandatory **Notes for Certification**).
+- `microsoft-store/STORE_LISTING_AR.md` — Ready-to-paste Arabic (`ar`) store listing copy.
+- `microsoft-store/STORE_LISTING_EN.md` — Ready-to-paste English (`en-US`) store listing copy.
+- `microsoft-store/installer-metadata.json` — Exact v1.2.0 Win32 installer metadata (URL, byte size, SHA-256 hash, silent switch `/S`).
+- `microsoft-store/assets/` — Store logos and artwork (`AppIcon-300x300.png`, `StoreLogo-1080x1080.png`, `PosterArt-720x1080.png`, `HeroBanner-1920x1080.png`).
 
-## Option B: Build Signed MSIX (`.appx`) Package
-1. In Microsoft Partner Center -> **Product Identity**, copy your assigned:
-   - **Package/Identity/Name** (e.g. `RightAdvisor.BasmatiPro`)
-   - **Package/Identity/Publisher** (e.g. `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`)
-2. Add `"publisher": "CN=YOUR-PUBLISHER-ID"` under `build.appx` in `frontend/package.json`.
-3. Run:
-   ```powershell
-   cd frontend
-   npm run dist:msix
-   ```
-4. Upload the generated `.appx` / `.msix` from `release/` to Microsoft Partner Center.
+### 2. Website Public Legal & Verification Pages (`landing/public/`)
+- `landing/public/privacy.html` (served at `/privacy` and `/privacy.html`) — Bilingual Privacy Policy.
+- `landing/public/terms.html` (served at `/terms`, `/eula`, and `/terms.html`) — Bilingual EULA & Terms of Use.
+- `landing/public/support.html` (served at `/support` and `/support.html`) — Bilingual Support & Licensing contact page.
+- `landing/public/.well-known/microsoft-identity-association.json` — Microsoft Publisher / App domain association template.
+- `landing/public/sitemap.xml` & `landing/vercel.json` — Clean URL rewrites and security headers.
+
+### 3. Desktop App Packaging & Legal Files
+- `LICENSE.txt`, `PRIVACY.md`, `SECURITY.md` — Root legal & security documentation.
+- `frontend/build/appx/` — MSIX / AppX visual tile assets (`StoreLogo.png`, `Square44x44Logo.png`, `Square150x150Logo.png`, `Wide310x150Logo.png`).
+- `frontend/package.json` — Configured with `appId`, `productName`, `copyright`, `buildResources`, and `build.appx` (`ar-EG`, `en-US`).
+
+## Quick Publish Paths
+- **Option A (Win32 EXE — Fastest):** Follow `microsoft-store/CERTIFICATION_CHECKLIST.md` Section 4A using `Basmati-Pro-Setup-1.2.0.exe` and silent switch `/S`.
+- **Option B (MSIX / `.appx`):** Paste your assigned Partner Center `CN=...` publisher ID into `frontend/package.json` under `build.appx.publisher`, then run `cd frontend && npm run dist:msix`.

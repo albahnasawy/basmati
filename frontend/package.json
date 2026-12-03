@@ -24,6 +24,7 @@
     "productName": "Basmati Pro",
     "copyright": "Copyright © 2026 Right Advisor - Ahmed Al-Bahnasawy",
     "directories": {
+      "buildResources": "build",
       "output": "../release"
     },
     "files": [
@@ -53,7 +54,9 @@
     "appx": {
       "applicationId": "BasmatiPro",
       "identityName": "RightAdvisor.BasmatiPro",
+      "displayName": "Basmati Pro",
       "publisherDisplayName": "Right Advisor - Ahmed Al-Bahnasawy",
+      "backgroundColor": "#0F172A",
       "languages": [
         "ar-EG",
         "en-US"
