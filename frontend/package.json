@@ -1,97 +1,97 @@
 {
-  "name": "zkteco-k14-pro",
-  "version": "1.2.0",
-  "description": "Basmati Pro — Multi-Device ZKTeco Biometric Attendance & Payroll System",
-  "author": "Right Advisor - Ahmed Al-Bahnasawy <eng.a.elbahnassawy@gmail.com>",
-  "license": "SEE LICENSE IN LICENSE.txt",
-  "homepage": "https://rightadvisorgroup.com/studio",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/albahnasawy/basmati.git"
-  },
-  "type": "module",
-  "main": "electron/main.cjs",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "electron": "electron .",
-    "electron:dev": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
-    "dist": "npm run build && electron-builder --win nsis",
-    "dist:msix": "npm run build && electron-builder --win appx"
-  },
-  "build": {
-    "appId": "com.rightadvisor.basmatipro",
-    "productName": "Basmati Pro",
-    "copyright": "Copyright © 2026 Right Advisor - Ahmed Al-Bahnasawy",
-    "directories": {
-      "buildResources": "build",
-      "output": "../release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "../backend/dist/zk_backend",
-        "to": "backend"
-      }
-    ],
-    "extraFiles": [
-      {
-        "from": "../LICENSE.txt",
-        "to": "LICENSE.txt"
-      }
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "electron/icon.ico",
-      "artifactName": "Basmati-Pro-Setup-${version}.exe"
-    },
-    "appx": {
-      "applicationId": "BasmatiPro",
-      "identityName": "RightAdvisor.BasmatiPro",
-      "publisher": "CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID",
-      "publisherDisplayName": "Ahmed Al-Bahnasawy- Right Advisor",
-      "displayName": "Basmati Pro",
-      "backgroundColor": "#0F172A",
-      "artifactName": "Basmati-Pro-${version}.appx",
-      "languages": [
-        "ar-EG",
-        "en-US"
-      ],
-      "showNameOnTiles": true
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "بصمتي Pro",
-      "license": "../LICENSE.txt"
-    }
-  },
-  "dependencies": {
-    "@fontsource/cairo": "^5.3.0",
-    "lucide-react": "^0.511.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "recharts": "^2.15.3"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "^4.1.4",
-    "@types/react": "^19.1.2",
-    "@types/react-dom": "^19.1.2",
-    "@vitejs/plugin-react": "^4.4.1",
-    "concurrently": "^9.1.2",
-    "electron": "^35.2.0",
-    "electron-builder": "^26.18.0",
-    "tailwindcss": "^4.1.4",
-    "typescript": "^5.8.3",
-    "vite": "^6.3.5",
-    "wait-on": "^8.0.3"
-  }
+    "name":  "zkteco-k14-pro",
+    "version":  "1.2.0",
+    "description":  "Basmati Pro — Multi-Device ZKTeco Biometric Attendance \u0026 Payroll System",
+    "author":  "Right Advisor - Ahmed Al-Bahnasawy \u003ceng.a.elbahnassawy@gmail.com\u003e",
+    "license":  "SEE LICENSE IN LICENSE.txt",
+    "homepage":  "https://rightadvisorgroup.com/studio",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/albahnasawy/basmati.git"
+                   },
+    "type":  "module",
+    "main":  "electron/main.cjs",
+    "scripts":  {
+                    "dev":  "vite",
+                    "build":  "tsc -b \u0026\u0026 vite build",
+                    "electron":  "electron .",
+                    "electron:dev":  "concurrently -k \"vite\" \"wait-on http://localhost:5173 \u0026\u0026 electron . --dev\"",
+                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis",
+                    "dist:msix":  "npm run build \u0026\u0026 electron-builder --win appx"
+                },
+    "build":  {
+                  "appId":  "com.rightadvisor.basmatipro",
+                  "productName":  "Basmati Pro",
+                  "copyright":  "Copyright © 2026 Right Advisor - Ahmed Al-Bahnasawy",
+                  "directories":  {
+                                      "buildResources":  "build",
+                                      "output":  "../release"
+                                  },
+                  "files":  [
+                                "dist/**/*",
+                                "electron/**/*",
+                                "package.json"
+                            ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "../backend/dist/zk_backend",
+                                             "to":  "backend"
+                                         }
+                                     ],
+                  "extraFiles":  [
+                                     {
+                                         "from":  "../LICENSE.txt",
+                                         "to":  "LICENSE.txt"
+                                     }
+                                 ],
+                  "win":  {
+                              "target":  [
+                                             "nsis"
+                                         ],
+                              "icon":  "electron/icon.ico",
+                              "artifactName":  "Basmati-Pro-Setup-${version}.exe"
+                          },
+                  "appx":  {
+                               "applicationId":  "BasmatiPro",
+                               "identityName":  "AhmedAl-Bahnasawy-RightAd.BasmatiPro",
+                               "publisher":  "CN=27CC440E-9C6F-4028-B08B-6B1CC359F2E6",
+                               "publisherDisplayName":  "Ahmed Al-Bahnasawy- Right Advisor",
+                               "displayName":  "Basmati Pro",
+                               "backgroundColor":  "#0F172A",
+                               "artifactName":  "Basmati-Pro-${version}.appx",
+                               "languages":  [
+                                                 "ar-EG",
+                                                 "en-US"
+                                             ],
+                               "showNameOnTiles":  true
+                           },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "createDesktopShortcut":  true,
+                               "createStartMenuShortcut":  true,
+                               "shortcutName":  "بصمتي Pro",
+                               "license":  "../LICENSE.txt"
+                           }
+              },
+    "dependencies":  {
+                         "@fontsource/cairo":  "^5.3.0",
+                         "lucide-react":  "^0.511.0",
+                         "react":  "^19.1.0",
+                         "react-dom":  "^19.1.0",
+                         "recharts":  "^2.15.3"
+                     },
+    "devDependencies":  {
+                            "@tailwindcss/vite":  "^4.1.4",
+                            "@types/react":  "^19.1.2",
+                            "@types/react-dom":  "^19.1.2",
+                            "@vitejs/plugin-react":  "^4.4.1",
+                            "concurrently":  "^9.1.2",
+                            "electron":  "^35.2.0",
+                            "electron-builder":  "^26.18.0",
+                            "tailwindcss":  "^4.1.4",
+                            "typescript":  "^5.8.3",
+                            "vite":  "^6.3.5",
+                            "wait-on":  "^8.0.3"
+                        }
 }
