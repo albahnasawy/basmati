@@ -9,6 +9,10 @@ export const APP_META = {
   osRequirement: 'Windows 10 / 11 (x64)',
   downloadUrl:
     'https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe',
+  // Once published on Microsoft Store, paste either the 12-char Product ID (e.g. '9NXXXXXXXXXX')
+  // or the full Store URL (e.g. 'https://apps.microsoft.com/detail/9NXXXXXXXXXX') to activate <ms-store-badge>.
+  microsoftStoreProductId: '',
+  microsoftStoreUrl: '',
   studioUrl: 'https://rightadvisorgroup.com/studio',
   whatsappUrl: 'https://wa.me/201000823808',
   phone: '+201000823808',

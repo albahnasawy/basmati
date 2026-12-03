@@ -1,15 +1,15 @@
 import React from 'react';
 import { Card, Chip, Tabs, buttonVariants } from '@heroui/react';
 import {
-  Download,
   HardDriveDownload,
   KeyRound,
   MessageCircle,
 } from 'lucide-react';
 import { APP_META, CHANGELOG_DATA, type Lang } from '../data/content';
 import { RevealBlock } from './MotionPrimitives';
+import { MicrosoftStoreBadge } from './MicrosoftStoreBadge';
 
-export const DownloadHub: React.FC<{ lang: Lang }> = ({ lang }) => {
+export const DownloadHub: React.FC<{ lang: Lang; darkMode: boolean }> = ({ lang, darkMode }) => {
   const tr = (ar: string, en: string) => (lang === 'ar' ? ar : en);
 
   return (
@@ -56,19 +56,8 @@ export const DownloadHub: React.FC<{ lang: Lang }> = ({ lang }) => {
               </Card.Header>
 
               <Card.Content className="p-0 mt-6 space-y-5">
-                <div className="flex flex-wrap gap-3">
-                  <a
-                    href={APP_META.downloadUrl}
-                    className={`${buttonVariants({ variant: 'primary', size: 'lg' })} rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold px-6 gap-2.5 shadow-md`}
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>
-                      {tr(
-                        `تحميل مباشر (${APP_META.installerSizeMB})`,
-                        `Direct Download (${APP_META.installerSizeMB})`
-                      )}
-                    </span>
-                  </a>
+                <div className="flex flex-wrap items-center gap-3">
+                  <MicrosoftStoreBadge lang={lang} darkMode={darkMode} variant="card" />
 
                   <a
                     href={APP_META.whatsappUrl}

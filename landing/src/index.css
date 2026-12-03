@@ -191,10 +191,53 @@
   background-size: 44px 44px;
 }
 
+/* ─── Official Microsoft Store Web Badge Sizing & Hover Motion ──────────────── */
+.ms-store-badge-el {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.ms-store-badge-hero::part(img),
+.ms-store-badge-card::part(img) {
+  height: 48px;
+  width: auto;
+  border-radius: 8px;
+}
+
+.ms-store-badge-navbar::part(img) {
+  height: 36px;
+  width: auto;
+  border-radius: 7px;
+}
+
+.ms-store-badge-mobile::part(img) {
+  height: 44px;
+  width: auto;
+  border-radius: 8px;
+}
+
+.ms-store-badge-link img {
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.ms-store-badge-link:hover img {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-bio-scan,
   .animate-bio-ring,
   .animate-signal-flow {
     animation: none !important;
+  }
+
+  .ms-store-badge-link img {
+    transition: none !important;
+  }
+
+  .ms-store-badge-link:hover img {
+    transform: none !important;
   }
 }

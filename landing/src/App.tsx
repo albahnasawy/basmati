@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { buttonVariants, Chip } from '@heroui/react';
-import { ArrowDownLeft, ArrowDownRight, Download, Fingerprint, Play } from 'lucide-react';
+import { ArrowDownLeft, ArrowDownRight, Fingerprint, Play } from 'lucide-react';
 import { APP_META, type Lang } from './data/content';
 import {
   EASE_OUT_EXPO,
@@ -9,6 +9,7 @@ import {
   SmoothScroll,
 } from './components/MotionPrimitives';
 import { Navbar } from './components/Navbar';
+import { MicrosoftStoreBadge } from './components/MicrosoftStoreBadge';
 import { InteractiveDesktopPreview } from './components/InteractiveDesktopPreview';
 import { HardwareSignalStrip } from './components/HardwareSignalStrip';
 import { CapabilitiesBento } from './components/CapabilitiesBento';
@@ -121,18 +122,7 @@ export function App() {
                   transition={{ duration: 0.55, delay: 0.16, ease: EASE_OUT_EXPO }}
                   className="flex flex-wrap items-center justify-center gap-3.5"
                 >
-                  <a
-                    href={APP_META.downloadUrl}
-                    className={`${buttonVariants({ variant: 'primary', size: 'lg' })} rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold px-7 gap-2.5 shadow-lg shadow-teal-900/20`}
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>
-                      {tr(
-                        `تحميل لنظام Windows (v${APP_META.version})`,
-                        `Download for Windows (v${APP_META.version})`
-                      )}
-                    </span>
-                  </a>
+                  <MicrosoftStoreBadge lang={lang} darkMode={darkMode} variant="hero" />
 
                   <a
                     href="#demo"
@@ -176,7 +166,7 @@ export function App() {
           <HardwareSignalStrip lang={lang} />
           <CapabilitiesBento lang={lang} />
           <WorkflowTimeline lang={lang} />
-          <DownloadHub lang={lang} />
+          <DownloadHub lang={lang} darkMode={darkMode} />
           <FaqSection lang={lang} />
         </main>
 
