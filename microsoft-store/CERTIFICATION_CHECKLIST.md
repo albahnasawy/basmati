@@ -50,9 +50,7 @@ Select **Utility / Productivity / Business Software** and answer **No** to all r
 
 ---
 
-## 4. Packages Section — Choose Option A (Win32 EXE) or Option B (MSIX)
-
-### Option A: Win32 Desktop App (EXE / NSIS) — Fastest Approval
+## 4. Packages Section — Win32 Desktop App (EXE / NSIS)
 - **Installer URL:** `https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe`
 - **Package Type:** `EXE`
 - **Architecture:** `x64`
@@ -61,19 +59,6 @@ Select **Utility / Productivity / Business Software** and answer **No** to all r
 - **Installer SHA-256:** `94EFFBF69F58B9B319A02C4AE6E5CD08FCE3BAEDD7DFF2176DE412BAF99FC4FB`
 - **File Size:** `115,329,158` bytes (~110 MB)
 - **Requires Restart:** `No`
-
-### Option B: Packaged MSIX (`.appx`)
-1. In Partner Center -> **Product management -> Product Identity**, copy:
-   - `Package/Identity/Name` (e.g., `RightAdvisor.BasmatiPro`)
-   - `Package/Identity/Publisher` (e.g., `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`)
-2. Paste your exact `publisher` into `frontend/package.json` under `build.appx.publisher`.
-3. Visual tile assets are already generated in `frontend/build/appx/` (`StoreLogo.png`, `Square44x44Logo.png`, `Square150x150Logo.png`, `Wide310x150Logo.png`).
-4. Build the package:
-   ```powershell
-   cd frontend
-   npm run dist:msix
-   ```
-5. Upload the generated `.appx` / `.msix` from `release/` into Partner Center -> **Packages**.
 
 ---
 
