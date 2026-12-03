@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from database import DB_PATH, DEFAULT_SETTINGS, db_session, get_all_settings, init_db, now_iso
 
 APP_VERSION = "1.2.0"
-GITHUB_REPO = "albahnasawy/basmati-pro-zkteco-k14"
+GITHUB_REPO = "albahnasawy/basmati"
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 

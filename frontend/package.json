@@ -7,7 +7,7 @@
   "homepage": "https://rightadvisorgroup.com/studio",
   "repository": {
     "type": "git",
-    "url": "https://github.com/albahnasawy/basmati-pro-zkteco-k14.git"
+    "url": "https://github.com/albahnasawy/basmati.git"
   },
   "type": "module",
   "main": "electron/main.cjs",

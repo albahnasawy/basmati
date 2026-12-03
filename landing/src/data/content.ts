@@ -8,7 +8,7 @@ export const APP_META = {
   installerBytes: '115,329,158',
   osRequirement: 'Windows 10 / 11 (x64)',
   downloadUrl:
-    'https://github.com/albahnasawy/basmati-pro-zkteco-k14/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe',
+    'https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe',
   studioUrl: 'https://rightadvisorgroup.com/studio',
   whatsappUrl: 'https://wa.me/201000823808',
   phone: '+201000823808',
