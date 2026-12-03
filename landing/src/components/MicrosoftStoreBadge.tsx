@@ -45,7 +45,7 @@ export const MicrosoftStoreBadge: React.FC<MicrosoftStoreBadgeProps> = ({
 }) => {
   const badgeLang = lang === 'ar' ? 'ar' : 'en-us';
   const badgeTheme = darkMode ? 'light' : 'dark';
-  const badgeSrc = `https://get.microsoft.com/images/${badgeLang}%20${badgeTheme}.svg`;
+  const badgeSrc = `./badges/${badgeLang}-${badgeTheme}.svg`;
 
   const [imgError, setImgError] = useState(false);
 
@@ -98,6 +98,7 @@ export const MicrosoftStoreBadge: React.FC<MicrosoftStoreBadgeProps> = ({
     >
       {!imgError ? (
         <img
+          key={badgeSrc}
           src={badgeSrc}
           alt={accessibleLabel}
           width={161}

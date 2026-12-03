@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Button } from '@heroui/react';
-import { Languages, Menu, Moon, Sun, X } from 'lucide-react';
+import { Button, buttonVariants } from '@heroui/react';
+import { Download, Languages, Menu, Moon, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { APP_META, type Lang } from '../data/content';
-import { MicrosoftStoreBadge } from './MicrosoftStoreBadge';
 
 interface NavbarProps {
   lang: Lang;
@@ -101,12 +100,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </Button>
 
-          <MicrosoftStoreBadge
-            lang={lang}
-            darkMode={darkMode}
-            variant="navbar"
-            className="hidden sm:inline-flex"
-          />
+          <a
+            href="#download"
+            className={`${buttonVariants({ variant: 'primary', size: 'sm' })} hidden sm:inline-flex h-9 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs gap-1.5 shadow-sm`}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{tr('تحميل Windows', 'Download')}</span>
+          </a>
 
           <button
             type="button"
@@ -141,14 +141,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {tr(item.ar, item.en)}
                 </a>
               ))}
-              <div className="pt-2 flex justify-center">
-                <MicrosoftStoreBadge
-                  lang={lang}
-                  darkMode={darkMode}
-                  variant="mobile"
-                  onClick={() => setMobileOpen(false)}
-                />
-              </div>
+              <a
+                href="#download"
+                onClick={() => setMobileOpen(false)}
+                className={`${buttonVariants({ variant: 'primary', size: 'md' })} w-full mt-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold justify-center gap-2`}
+              >
+                <Download className="w-4 h-4" />
+                <span>{tr(`تحميل بصمتي Pro v${APP_META.version}`, `Download Basmati Pro v${APP_META.version}`)}</span>
+              </a>
             </div>
           </motion.div>
         )}
