@@ -18,7 +18,7 @@ This repository is configured for publishing **Basmati Pro (بصمتي Pro)** on
 - `https://basmati-pro.vercel.app/.well-known/microsoft-identity-association.json` — Microsoft Publisher / App domain association template.
 
 ### 3. Win32 Installer (`EXE / NSIS`)
-- **Release Installer URL:** `https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe`
+- **Release Installer URL (Direct, Zero-Redirect):** `https://nzcymo1p9dsekihp.public.blob.vercel-storage.com/releases/v1.2.0/Basmati-Pro-Setup-1.2.0.exe`
 - **Silent Install Switch:** `/S`
 - **Architecture:** `x64`
 - **Build Command:** `cd frontend && npm run dist`

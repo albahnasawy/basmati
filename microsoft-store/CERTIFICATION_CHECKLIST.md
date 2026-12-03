@@ -51,7 +51,7 @@ Select **Utility / Productivity / Business Software** and answer **No** to all r
 ---
 
 ## 4. Packages Section — Win32 Desktop App (EXE / NSIS)
-- **Installer URL:** `https://github.com/albahnasawy/basmati/releases/download/v1.2.0/Basmati-Pro-Setup-1.2.0.exe`
+- **Installer URL (Direct, Zero-Redirect):** `https://nzcymo1p9dsekihp.public.blob.vercel-storage.com/releases/v1.2.0/Basmati-Pro-Setup-1.2.0.exe`
 - **Package Type:** `EXE`
 - **Architecture:** `x64`
 - **Languages:** `ar-EG`, `en-US`
