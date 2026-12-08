@@ -101,7 +101,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </Button>
 
           <a
-            href="#download"
+            href={APP_META.microsoftStoreUrl || '#download'}
+            target={APP_META.microsoftStoreUrl ? '_blank' : undefined}
+            rel={APP_META.microsoftStoreUrl ? 'noopener noreferrer' : undefined}
             className={`${buttonVariants({ variant: 'primary', size: 'sm' })} hidden sm:inline-flex h-9 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs gap-1.5 shadow-sm`}
           >
             <Download className="w-3.5 h-3.5" />
@@ -142,7 +144,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </a>
               ))}
               <a
-                href="#download"
+                href={APP_META.microsoftStoreUrl || '#download'}
+                target={APP_META.microsoftStoreUrl ? '_blank' : undefined}
+                rel={APP_META.microsoftStoreUrl ? 'noopener noreferrer' : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={`${buttonVariants({ variant: 'primary', size: 'md' })} w-full mt-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold justify-center gap-2`}
               >
